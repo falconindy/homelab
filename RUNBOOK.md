@@ -442,8 +442,9 @@ but a pod that is evicted, rescheduled or rolled is created again and must pass.
 **Deleting a managed k3s `HelmChart` uninstalls its release.** Removing the controller's finalizer
 first does not prevent it (tried on MetalLB, 2026-12-23: pods, CRDs and custom resources gone). The
 annotation `helmcharts.helm.cattle.io/unmanaged: "true"` does: the controller then ignores the
-object, deletion included, and the release stays for Flux to adopt (tried on a throwaway chart,
-2026-12-25). Always spell the group out (`helmcharts.helm.cattle.io`): plain `helmchart` may mean
+object, deletion included, and the release stays for Flux to adopt (done for `kube-state-metrics`,
+2026-12-25). Ignoring it also means the controller never clears its finalizer, so the deleted object
+stays `Terminating` until you do (step 5). Always spell the group out (`helmcharts.helm.cattle.io`): plain `helmchart` may mean
 Flux's.
 
 1. **Allow the repository's host** in `k8s/platform/flux/policy.yaml` and **annotate the
@@ -458,9 +459,14 @@ Flux's.
    Merge and push.
 4. **Check the release was upgraded, not reinstalled:** `helm history -n <namespace> <name>` shows
    the next revision, and the pods are as old as before.
-5. **Clear k3s's leftovers** in `kube-system`: `job/helm-install-<name>`,
-   `configmap/chart-content-<name>` (if any), `secret/chart-values-<name>`,
-   `serviceaccount/helm-<name>` and `clusterrolebinding/helm-kube-system-<name>`.
+5. **Let the old object go.** Only with the annotation on it, or k3s uninstalls the release:
+   ```bash
+   kubectl get helmcharts.helm.cattle.io -n kube-system <name> -o jsonpath='{.metadata.annotations}'
+   kubectl patch helmcharts.helm.cattle.io -n kube-system <name> --type merge -p '{"metadata":{"finalizers":null}}'
+   ```
+6. **Clear k3s's leftovers:** `clusterrolebinding/helm-kube-system-<name>`, and in `kube-system`
+   any of `job/helm-install-<name>`, `configmap/chart-content-<name>`, `secret/chart-values-<name>`
+   and `serviceaccount/helm-<name>` still there.
 
 ### Backing out
 
