@@ -50,6 +50,7 @@ spec:
               - matchName: helm.releases.hashicorp.com
               - matchName: cloudnative-pg.github.io
               - matchName: cloudnative-pg.io
+              - matchName: topolvm.github.io
               - matchName: release-assets.githubusercontent.com
     - toFQDNs:
         - matchName: github.com
@@ -67,6 +68,7 @@ spec:
         - matchName: helm.releases.hashicorp.com
         - matchName: cloudnative-pg.github.io
         - matchName: cloudnative-pg.io
+        - matchName: topolvm.github.io
         - matchName: release-assets.githubusercontent.com
       toPorts:
         - ports:

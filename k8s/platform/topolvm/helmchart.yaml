@@ -26,6 +26,10 @@ kind: HelmChart
 metadata:
   name: topolvm
   namespace: kube-system
+  # Moving to a Flux HelmRelease: k3s's controller ignores an unmanaged HelmChart, deletion
+  # included (RUNBOOK.md, "Converting a HelmChart to a HelmRelease").
+  annotations:
+    helmcharts.helm.cattle.io/unmanaged: "true"
 spec:
   repo: https://topolvm.github.io/topolvm
   chart: topolvm
