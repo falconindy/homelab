@@ -54,7 +54,7 @@
       "groupName": "cloudnative-pg operator"
     },
     {
-      "matchFileNames": ["k8s/platform/metallb/helmchart.yaml"],
+      "matchFileNames": ["k8s/platform/metallb/helmrelease.yaml"],
       "groupName": "metallb"
     },
     {

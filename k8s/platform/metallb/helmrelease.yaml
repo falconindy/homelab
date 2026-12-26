@@ -6,22 +6,43 @@
 # the allow-list silently passes everything). MetalLB's L2 election accounts for
 # traffic policy and active endpoints, so it only announces from a node that has a
 # ready Traefik pod.
-apiVersion: helm.cattle.io/v1
-kind: HelmChart
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
 metadata:
   name: metallb
-  namespace: kube-system
-  # Moving to a Flux HelmRelease: k3s's controller ignores an unmanaged HelmChart, deletion
-  # included (RUNBOOK.md, "Converting a HelmChart to a HelmRelease").
-  annotations:
-    helmcharts.helm.cattle.io/unmanaged: "true"
+  namespace: flux-system
 spec:
-  repo: https://metallb.github.io/metallb
-  chart: metallb
-  version: "0.16.2"
+  interval: 1h
+  url: https://metallb.github.io/metallb
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: metallb
+  namespace: flux-system
+spec:
+  interval: 1h
+  releaseName: metallb
   targetNamespace: metallb-system
-  createNamespace: true
-  valuesContent: |-
+  storageNamespace: metallb-system
+  chart:
+    spec:
+      chart: metallb
+      version: "0.16.2"
+      sourceRef:
+        kind: HelmRepository
+        name: metallb
+  install:
+    createNamespace: true
+    # A failed install is retried in place, never uninstalled first.
+    strategy: { name: RetryOnFailure }
+  upgrade:
+    # A failed upgrade is rolled back instead of left half-applied.
+    remediation: { retries: 3 }
+  driftDetection:
+    # Reported, not reverted: the controller writes its webhook CA bundle into some objects.
+    mode: warn
+  values:
     # BGP is not used, so skip the FRR-K8s backend the chart enables by default:
     # privileged routing daemons on every node that L2 mode has no use for.
     frrk8s:
