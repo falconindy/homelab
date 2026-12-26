@@ -11,7 +11,7 @@
 #         TXT record written through Cloudflare's API, and the Let's Encrypt directories
 #         (issuers.yaml) are production and staging;
 #     out to the two public resolvers on 53, which are the ones its DNS-01 self-check asks
-#         (`--dns01-recursive-nameservers=1.1.1.1:53,8.8.8.8:53` in helmchart.yaml). They are
+#         (`--dns01-recursive-nameservers=1.1.1.1:53,8.8.8.8:53` in helmrelease.yaml). They are
 #         addresses, not names, so a CIDR rule.
 #   webhook:
 #     in  from the API server on 10250, which calls it for every cert-manager object created or

@@ -6,7 +6,7 @@
   },
   "flux": {
     "description": "HelmRelease and HelmRepository files only: gotk-components.yaml is bumped by the kubernetes manager through its images",
-    "managerFilePatterns": ["/^k8s/.+/(helmrelease|kube-state-metrics)\\.ya?ml$/"]
+    "managerFilePatterns": ["/^k8s/.+/(helmrelease|kube-state-metrics|flux-state-metrics)\\.ya?ml$/"]
   },
   "commitMessagePrefix": ":arrow_up:",
   "branchTopic": "{{{depNameSanitized}}}-{{{newVersion}}}{{#if isLockfileUpdate}}-lockfile{{/if}}",
@@ -46,7 +46,7 @@
     },
     {
       "description": "A chart's images are pinned in its values (bin/helm-image-check), so a chart bump and its image bumps go in one PR: the images must move with the chart",
-      "matchFileNames": ["k8s/platform/cert-manager/helmchart.yaml"],
+      "matchFileNames": ["k8s/platform/cert-manager/helmrelease.yaml"],
       "groupName": "cert-manager"
     },
     {
@@ -62,7 +62,7 @@
       "groupName": "traefik-internal"
     },
     {
-      "matchFileNames": ["k8s/platform/vault-secrets-operator/helmchart.yaml"],
+      "matchFileNames": ["k8s/platform/vault-secrets-operator/helmrelease.yaml"],
       "groupName": "vault-secrets-operator"
     },
     {

@@ -1,22 +1,43 @@
 # cert-manager: issues certificates for the k3s ingress, one issuance into one Secret that every
 # Traefik replica shares.
-apiVersion: helm.cattle.io/v1
-kind: HelmChart
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: jetstack
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: https://charts.jetstack.io
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
 metadata:
   name: cert-manager
-  namespace: kube-system
-  # Moving to a Flux HelmRelease: k3s's controller ignores an unmanaged HelmChart, deletion
-  # included (RUNBOOK.md, "Converting a HelmChart to a HelmRelease").
-  annotations:
-    helmcharts.helm.cattle.io/unmanaged: "true"
+  namespace: flux-system
 spec:
-  repo: https://charts.jetstack.io
-  chart: cert-manager
-  # cert-manager 1.21 is tested on Kubernetes 1.33 to 1.36, which covers k3s here.
-  version: "v1.22.0"
+  interval: 1h
+  releaseName: cert-manager
   targetNamespace: cert-manager
-  createNamespace: true
-  valuesContent: |-
+  storageNamespace: cert-manager
+  chart:
+    spec:
+      chart: cert-manager
+      # cert-manager 1.21 is tested on Kubernetes 1.33 to 1.36, which covers k3s here.
+      version: "v1.22.0"
+      sourceRef:
+        kind: HelmRepository
+        name: jetstack
+  install:
+    createNamespace: true
+    # A failed install is retried in place, never uninstalled first.
+    strategy: { name: RetryOnFailure }
+  upgrade:
+    # A failed upgrade is rolled back instead of left half-applied.
+    remediation: { retries: 3 }
+  driftDetection:
+    # Reported, not reverted: controllers write into some of these objects (CA bundles).
+    mode: warn
+  values:
     # Install the CRDs with the chart and keep them (and every Certificate) if
     # the chart is ever removed.
     crds:
