@@ -413,7 +413,7 @@ flux diff kustomization apps-teslamate --path k8s/apps/teslamate   # what a push
   once git says the same.
 - **`kubectl get helmchart` is now ambiguous.** The Flux CRDs add a second kind with that name
   (`helmcharts.source.toolkit.fluxcd.io`) beside k3s's own `helmcharts.helm.cattle.io`, which
-  holds this repository's charts; name the group when it matters.
+  holds Cilium and the Gateway API CRDs; name the group when it matters.
 - **A Flux upgrade** is regenerating `gotk-components.yaml` (the command is at the top of
   `k8s/platform/flux/kustomization.yaml`) and a normal commit; the root unit applies it.
   Regenerating drops the digest pins Renovate put on Flux's images, so the new controllers run by
@@ -437,36 +437,17 @@ but a pod that is evicted, rescheduled or rolled is created again and must pass.
   `flux resume` it afterwards.
 - **To go back to audit only**, set the binding's `validationActions` to `[Warn, Audit]` in git.
 
-### Converting a HelmChart to a HelmRelease
+### Removing or replacing a chart
 
-**Deleting a managed k3s `HelmChart` uninstalls its release.** Removing the controller's finalizer
-first does not prevent it (tried on MetalLB, 2026-12-23: pods, CRDs and custom resources gone). The
-annotation `helmcharts.helm.cattle.io/unmanaged: "true"` does: the controller then ignores the
-object, deletion included, and the release stays for Flux to adopt (done for `kube-state-metrics`,
-2026-12-25). Ignoring it also means the controller never clears its finalizer, so the deleted object
-stays `Terminating` until you do (step 5). Always spell the group out (`helmcharts.helm.cattle.io`): plain `helmchart` may mean
-Flux's.
+Charts are Flux `HelmRelease`s, except Cilium (the `k3s` role) and the Gateway API CRDs (k3s's
+own), which are k3s `HelmChart`s. **Deleting either kind of object uninstalls its release**, so
+moving or renaming a chart's manifest needs care.
 
-1. **Allow the repository's host** in `k8s/platform/flux/policy.yaml` and **annotate the
-   `HelmChart`**. Merge and push.
-2. **Check the annotation is on the live object.** Do not go on until it is:
-   ```bash
-   kubectl get helmcharts.helm.cattle.io -n kube-system <name> -o jsonpath='{.metadata.annotations}'
-   ```
-3. **Replace the `HelmChart` with a `HelmRelease`** that has the same `releaseName`, a
-   `targetNamespace` and `storageNamespace` of the chart's namespace, and the same version and
-   values (compare `helm get values`). Leave out `install.remediation`, whose retries uninstall.
-   Merge and push.
-4. **Check the release was upgraded, not reinstalled:** `helm history -n <namespace> <name>` shows
-   the next revision, and the pods are as old as before.
-5. **Let the old object go.** Only with the annotation on it, or k3s uninstalls the release:
-   ```bash
-   kubectl get helmcharts.helm.cattle.io -n kube-system <name> -o jsonpath='{.metadata.annotations}'
-   kubectl patch helmcharts.helm.cattle.io -n kube-system <name> --type merge -p '{"metadata":{"finalizers":null}}'
-   ```
-6. **Clear k3s's leftovers:** `clusterrolebinding/helm-kube-system-<name>`, and in `kube-system`
-   any of `job/helm-install-<name>`, `configmap/chart-content-<name>`, `secret/chart-values-<name>`
-   and `serviceaccount/helm-<name>` still there.
+To take a k3s `HelmChart` away and keep its release, annotate it
+`helmcharts.helm.cattle.io/unmanaged: "true"` and check the annotation is on the live object before
+deleting it. The object then stays `Terminating` until its finalizer is cleared:
+`kubectl patch helmcharts.helm.cattle.io -n kube-system <name> --type merge -p '{"metadata":{"finalizers":null}}'`.
+Removing the finalizer without the annotation does not protect the release.
 
 ### Backing out
 

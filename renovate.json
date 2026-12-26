@@ -6,7 +6,9 @@
   },
   "flux": {
     "description": "HelmRelease and HelmRepository files only: gotk-components.yaml is bumped by the kubernetes manager through its images",
-    "managerFilePatterns": ["/^k8s/.+/(helmrelease|kube-state-metrics|flux-state-metrics)\\.ya?ml$/"]
+    "managerFilePatterns": [
+      "/^k8s/.+/(helmrelease|kube-state-metrics|flux-state-metrics)\\.ya?ml$/"
+    ]
   },
   "commitMessagePrefix": ":arrow_up:",
   "branchTopic": "{{{depNameSanitized}}}-{{{newVersion}}}{{#if isLockfileUpdate}}-lockfile{{/if}}",
@@ -62,7 +64,9 @@
       "groupName": "traefik-internal"
     },
     {
-      "matchFileNames": ["k8s/platform/vault-secrets-operator/helmrelease.yaml"],
+      "matchFileNames": [
+        "k8s/platform/vault-secrets-operator/helmrelease.yaml"
+      ],
       "groupName": "vault-secrets-operator"
     },
     {
@@ -113,15 +117,6 @@
       "extractVersionTemplate": "^v(?<version>.+)$",
       "managerFilePatterns": ["/roles/k3s/defaults/main\\.yml$/"],
       "matchStrings": ["k3s_cilium_version:\\s*\"(?<currentValue>[^\"]+)\""]
-    },
-    {
-      "description": "Update chart versions in k3s HelmChart manifests (Renovate has no manager for helm.cattle.io/HelmChart); charts moved to Flux HelmReleases are handled by the flux manager above",
-      "customType": "regex",
-      "datasourceTemplate": "helm",
-      "managerFilePatterns": ["/^k8s/.+\\.ya?ml$/"],
-      "matchStrings": [
-        "repo:\\s*(?<registryUrl>\\S+)\\s+chart:\\s*(?<depName>\\S+)\\s+(?:#[^\\n]*\\s+)*version:\\s*\"(?<currentValue>[^\"]+)\""
-      ]
     },
     {
       "description": "Images pinned in a Helm chart's values, tag and digest, under a `# renovate: datasource=docker depName=<image>` comment (the chart's own image set is checked by bin/helm-image-check)",

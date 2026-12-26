@@ -11,7 +11,7 @@ service of the lab or the cluster's own machinery:
 
 - `apps/<name>/` is a service the lab runs for its users (Grafana, Home Assistant, the
   media stack, ...), in a namespace of its own.
-- `platform/<name>/` is everything the cluster runs for itself: charts (`helmrelease.yaml`, or `helmchart.yaml` for one k3s's own controller still installs),
+- `platform/<name>/` is everything the cluster runs for itself: charts (`helmrelease.yaml`),
   the network policy baseline, RBAC, observability, Headlamp. Many live in namespaces the
   baseline leaves alone.
 
@@ -29,7 +29,7 @@ the app, so the same name means the same thing in every directory:
 | `namespace.yaml` | The Namespace, when the unit has no workload to put it beside                                                                          |
 
 Beyond those, name the file after what it holds (`database.yaml`, `rbac.yaml`,
-`certificate.yaml`, `helmrelease.yaml`, `helmchart.yaml`). Three more rules:
+`certificate.yaml`, `helmrelease.yaml`). Three more rules:
 
 - **One workload per directory is `workload.yaml`.** A directory with several workloads names
   each file after its workload (`apps/media/` has `sonarr.yaml`, `radarr.yaml`, ...;
@@ -44,7 +44,7 @@ Beyond those, name the file after what it holds (`database.yaml`, `rbac.yaml`,
 base, or sets the namespace). Without one, Flux applies every file in the
 directory; with one, only what it lists, and `bin/k8s-lint` fails on a file it leaves out.
 
-A `HelmChart` object lives in `kube-system` wherever its directory is, so the
+A `HelmRelease` object lives in `flux-system` wherever its directory is, so the
 namespace is never the key. Always `--dry-run=server` first. Files that need CRDs from
 a chart (Traefik `IngressRoute`, cert-manager `Certificate`) are applied after that
 chart.
