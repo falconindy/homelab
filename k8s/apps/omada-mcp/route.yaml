@@ -1,7 +1,7 @@
 # Route for omada-mcp on the internal Traefik, at omada-mcp.i.falconindy.com.
 #
 # The access gate is the entrypoint's `internal-only` allow-list, which applies to every
-# route on this Traefik (platform/traefik-internal/helmchart.yaml), so nothing is repeated
+# route on this Traefik (platform/traefik-internal/helmrelease.yaml), so nothing is repeated
 # here. The server has no authentication of its own: see workload.yaml.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute

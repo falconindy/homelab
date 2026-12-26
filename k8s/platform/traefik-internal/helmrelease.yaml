@@ -10,22 +10,44 @@
 # <node ip> must be a node that runs a Traefik pod: externalTrafficPolicy Local
 # means the NodePort only answers where a pod is (two pods, so two of the three
 # nodes). Find them with: kubectl -n traefik get pods -o wide
-apiVersion: helm.cattle.io/v1
-kind: HelmChart
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: traefik
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: https://traefik.github.io/charts
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
 metadata:
   name: traefik-internal
-  namespace: kube-system
-  # Moving to a Flux HelmRelease: k3s's controller ignores an unmanaged HelmChart, deletion
-  # included (RUNBOOK.md, "Converting a HelmChart to a HelmRelease").
-  annotations:
-    helmcharts.helm.cattle.io/unmanaged: "true"
+  namespace: flux-system
 spec:
-  repo: https://traefik.github.io/charts
-  chart: traefik
-  version: "43.4.0"
+  interval: 1h
+  releaseName: traefik-internal
   targetNamespace: traefik
-  createNamespace: true
-  valuesContent: |-
+  storageNamespace: traefik
+  chart:
+    spec:
+      chart: traefik
+      version: "43.4.0"
+      sourceRef:
+        kind: HelmRepository
+        name: traefik
+  install:
+    createNamespace: true
+    # A failed install is retried in place, never uninstalled first.
+    strategy: { name: RetryOnFailure }
+  upgrade:
+    # The chart's CRDs are in its crds/ directory, which Helm alone never upgrades.
+    crds: CreateReplace
+    # A failed upgrade is rolled back instead of left half-applied.
+    remediation: { retries: 3 }
+  driftDetection:
+    mode: warn
+  values:
     # Pinned by digest (bin/helm-image-check fails on any image a chart renders without one, even when
     # the chart's own default is this same version). Renovate bumps it with the chart: one PR
     # (renovate.json, "traefik-internal").

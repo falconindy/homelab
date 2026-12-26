@@ -1,4 +1,4 @@
-# Middlewares and TLS options for the internal Traefik on k3s. The chart (helmchart.yaml)
+# Middlewares and TLS options for the internal Traefik on k3s. The chart (helmrelease.yaml)
 # installs the CRDs these objects need.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware

@@ -2,7 +2,7 @@
 # (its root URL).
 #
 # The access gate is the entrypoint's `internal-only` allow-list, which applies to every route on this
-# Traefik (platform/traefik-internal/helmchart.yaml).
+# Traefik (platform/traefik-internal/helmrelease.yaml).
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:

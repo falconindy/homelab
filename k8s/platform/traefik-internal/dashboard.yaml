@@ -3,7 +3,7 @@
 # `api.insecure: false`, Traefik serves it only through a route to `api@internal`, which is this
 # IngressRoute.
 #
-# Access control is the entrypoint's `internal-only` middleware (helmchart.yaml,
+# Access control is the entrypoint's `internal-only` middleware (helmrelease.yaml,
 # config.yaml): LAN clients only, never the 10.0.20.0/24 device VLAN. Nothing here adds
 # or relaxes it.
 apiVersion: traefik.io/v1alpha1

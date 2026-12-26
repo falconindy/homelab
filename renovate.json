@@ -58,7 +58,7 @@
       "groupName": "metallb"
     },
     {
-      "matchFileNames": ["k8s/platform/traefik-internal/helmchart.yaml"],
+      "matchFileNames": ["k8s/platform/traefik-internal/helmrelease.yaml"],
       "groupName": "traefik-internal"
     },
     {
