@@ -21,6 +21,10 @@ kind: HelmChart
 metadata:
   name: flux-state-metrics
   namespace: kube-system
+  # Moving to a Flux HelmRelease: k3s's controller ignores an unmanaged HelmChart, deletion
+  # included (RUNBOOK.md, "Converting a HelmChart to a HelmRelease").
+  annotations:
+    helmcharts.helm.cattle.io/unmanaged: "true"
 spec:
   repo: https://prometheus-community.github.io/helm-charts
   chart: kube-state-metrics

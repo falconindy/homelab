@@ -8,6 +8,10 @@ kind: HelmChart
 metadata:
   name: vault-secrets-operator
   namespace: kube-system
+  # Moving to a Flux HelmRelease: k3s's controller ignores an unmanaged HelmChart, deletion
+  # included (RUNBOOK.md, "Converting a HelmChart to a HelmRelease").
+  annotations:
+    helmcharts.helm.cattle.io/unmanaged: "true"
 spec:
   repo: https://helm.releases.hashicorp.com
   chart: vault-secrets-operator

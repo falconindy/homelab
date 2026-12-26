@@ -46,6 +46,8 @@ spec:
               - matchName: github.com
               - matchName: kubernetes-sigs.github.io
               - matchName: prometheus-community.github.io
+              - matchName: charts.jetstack.io
+              - matchName: helm.releases.hashicorp.com
               - matchName: release-assets.githubusercontent.com
     - toFQDNs:
         - matchName: github.com
@@ -59,6 +61,8 @@ spec:
         - matchName: github.com
         - matchName: kubernetes-sigs.github.io
         - matchName: prometheus-community.github.io
+        - matchName: charts.jetstack.io
+        - matchName: helm.releases.hashicorp.com
         - matchName: release-assets.githubusercontent.com
       toPorts:
         - ports:
