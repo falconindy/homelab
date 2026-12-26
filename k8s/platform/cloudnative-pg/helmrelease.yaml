@@ -1,5 +1,15 @@
-# The Barman Cloud plugin, which does the clusters' backups and WAL archiving. The operator it
-# plugs into is helmchart.yaml, and both must be in one namespace.
+# CloudNativePG, the PostgreSQL operator, and its Barman Cloud plugin. Two charts in one namespace,
+# because the plugin MUST be installed in the operator's namespace. Nothing here runs a database:
+# that is a `Cluster` object, in its own namespace (apps/postgres, apps/immich).
+#
+# Choices:
+#   - operator 1.31.0 (chart 0.30.0): supports Kubernetes 1.35 to 1.37 and PostgreSQL 15 to 19.
+#     1.31 is the last release with the built-in Barman Cloud code; the plugin replaces it and
+#     needs CloudNativePG 1.30 or later and cert-manager (it makes its own self-signed Issuer and
+#     two Certificates for the gRPC link to the operator).
+#   - one replica of each: they reconcile and serve gRPC, they are not in the data path, and a
+#     restart delays changes, not queries.
+#   - the chart installs the CRDs as templates, so they upgrade with the chart.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:
@@ -8,6 +18,48 @@ metadata:
 spec:
   interval: 1h
   url: https://cloudnative-pg.github.io/charts
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: cloudnative-pg
+  namespace: flux-system
+spec:
+  interval: 1h
+  releaseName: cloudnative-pg
+  targetNamespace: cnpg-system
+  storageNamespace: cnpg-system
+  chart:
+    spec:
+      chart: cloudnative-pg
+      version: "0.30.0"
+      sourceRef:
+        kind: HelmRepository
+        name: cloudnative-pg
+  install:
+    createNamespace: true
+    # A failed install is retried in place, never uninstalled first.
+    strategy: { name: RetryOnFailure }
+  upgrade:
+    # A failed upgrade is rolled back instead of left half-applied.
+    remediation: { retries: 3 }
+  driftDetection:
+    # Reported, not reverted: the operator writes into its own webhook configurations.
+    mode: warn
+  values:
+    # The operator does the failover, so it is placed as early as the databases.
+    priorityClassName: lab-critical
+    replicaCount: 1
+    resources:
+      requests:
+        cpu: 50m
+        memory: 100Mi
+      limits:
+        memory: 256Mi
+    # Pinned by digest, kept current by renovate.json (the chart's OPERATOR_IMAGE_NAME follows it).
+    image:
+      # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/cloudnative-pg
+      tag: "1.31.0@sha256:6ed63fb1eabc68487e1abdc5ca70973ccb8caced885f887a8953f0260ca9293e"
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
