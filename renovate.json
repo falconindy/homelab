@@ -50,7 +50,10 @@
       "groupName": "cert-manager"
     },
     {
-      "matchFileNames": ["k8s/platform/cloudnative-pg/helmchart.yaml"],
+      "matchFileNames": [
+        "k8s/platform/cloudnative-pg/helmchart.yaml",
+        "k8s/platform/cloudnative-pg/helmrelease.yaml"
+      ],
       "groupName": "cloudnative-pg operator"
     },
     {
