@@ -72,6 +72,10 @@ spec:
                 annotations:
                   helm.sh/resource-policy: keep
   values:
+    # No snapshots: they need thin volumes, and the cluster has no VolumeSnapshot CRDs, so the
+    # chart's csi-snapshotter sidecar only logged errors.
+    snapshot:
+      enabled: false
     controller:
       replicaCount: 1
     lvmd:
