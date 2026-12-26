@@ -21,21 +21,57 @@
 #   - `spare-gb: 10` leaves 10 GB of the group unallocatable, a margin for LVM itself.
 #
 # The chart pins its images by digest.
-apiVersion: helm.cattle.io/v1
-kind: HelmChart
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
 metadata:
   name: topolvm
-  namespace: kube-system
-  # Moving to a Flux HelmRelease: k3s's controller ignores an unmanaged HelmChart, deletion
-  # included (RUNBOOK.md, "Converting a HelmChart to a HelmRelease").
-  annotations:
-    helmcharts.helm.cattle.io/unmanaged: "true"
+  namespace: flux-system
 spec:
-  repo: https://topolvm.github.io/topolvm
-  chart: topolvm
-  version: "17.4.0"
+  interval: 1h
+  url: https://topolvm.github.io/topolvm
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: topolvm
+  namespace: flux-system
+spec:
+  interval: 1h
+  releaseName: topolvm
   targetNamespace: topolvm-system
-  valuesContent: |-
+  storageNamespace: topolvm-system
+  chart:
+    spec:
+      chart: topolvm
+      version: "17.4.0"
+      sourceRef:
+        kind: HelmRepository
+        name: topolvm
+  install:
+    createNamespace: true
+    # A failed install is retried in place, never uninstalled first.
+    strategy: { name: RetryOnFailure }
+  upgrade:
+    # A failed upgrade is rolled back instead of left half-applied.
+    remediation: { retries: 3 }
+  driftDetection:
+    mode: warn
+  # Uninstalling the release must not delete this CRD: that would delete every LogicalVolume,
+  # and TopoLVM removes a LogicalVolume's disk with it. The chart has no setting for this.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: CustomResourceDefinition
+              name: logicalvolumes.topolvm.io
+            patch: |
+              apiVersion: apiextensions.k8s.io/v1
+              kind: CustomResourceDefinition
+              metadata:
+                name: logicalvolumes.topolvm.io
+                annotations:
+                  helm.sh/resource-policy: keep
+  values:
     controller:
       replicaCount: 1
     lvmd:
