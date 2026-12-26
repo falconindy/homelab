@@ -52,6 +52,7 @@ spec:
               - matchName: cloudnative-pg.io
               - matchName: topolvm.github.io
               - matchName: traefik.github.io
+              - matchName: metallb.github.io
               - matchName: release-assets.githubusercontent.com
     - toFQDNs:
         - matchName: github.com
@@ -71,6 +72,7 @@ spec:
         - matchName: cloudnative-pg.io
         - matchName: topolvm.github.io
         - matchName: traefik.github.io
+        - matchName: metallb.github.io
         - matchName: release-assets.githubusercontent.com
       toPorts:
         - ports:
