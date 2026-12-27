@@ -1,0 +1,130 @@
+# Frigate (NVR with object detection) on trial, for one camera: the front door.
+#
+# THE STREAMS come from the lab's go2rtc (apps/go2rtc), not from the camera: `frontdoor` (main,
+# recorded and shown live) and `frontdoor_sub` (low resolution, detected on). Frigate's own bundled
+# go2rtc pulls each once over RTSP and everything inside the pod reads that copy, so there are no
+# camera credentials here.
+#
+# DETECTION runs OpenVINO on the node's iGPU (gpu.intel.com/i915, platform/intel-gpu-plugin) with
+# the SSDLite MobileNet v2 model built into the image; VAAPI decodes the video on the same GPU.
+#
+# THE CONFIG (config.yaml) only SEEDS /config/config.yml: Frigate's UI edits that file (zones,
+# masks, object filters) and Frigate rewrites it on upgrades, so a ConfigMap mounted over it would
+# break both. To go back to what is in git, delete /config/config.yml and restart the pod.
+#
+# ACCESS. 8971 is the authenticated UI and API, plain HTTP behind Traefik (route.yaml). The first
+# start prints a generated `admin` password in the logs. 5000 is UNauthenticated and has no
+# Service: only the kubelet's probes use it (the network policy admits no pod).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: frigate
+  labels:
+    # The image's supervisor (s6) starts as root and needs a few capabilities back.
+    pod-security.kubernetes.io/enforce: baseline
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frigate
+  namespace: frigate
+spec:
+  replicas: 1
+  # One writer: the database and the recordings are on one local volume.
+  strategy:
+    type: Recreate
+    rollingUpdate: null
+  selector:
+    matchLabels:
+      app: frigate
+  template:
+    metadata:
+      labels:
+        app: frigate
+    spec:
+      priorityClassName: lab-low
+      automountServiceAccountToken: false
+      # Frigate substitutes FRIGATE_* environment variables into its config, and service links
+      # would invent some (FRIGATE_PORT, ...).
+      enableServiceLinks: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: seed-config
+          image: ghcr.io/blakeblackshear/frigate:0.18.4@sha256:8fb6d291e58e6ace8bf597a88090b54a4227f01f52573f3c7aec421e3de9821b
+          command:
+            - sh
+            - -c
+            - test -e /config/config.yml || cp /seed/config.yml /config/config.yml
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - { name: data, mountPath: /config, subPath: config }
+            - { name: seed, mountPath: /seed, readOnly: true }
+      containers:
+        - name: frigate
+          image: ghcr.io/blakeblackshear/frigate:0.18.4@sha256:8fb6d291e58e6ace8bf597a88090b54a4227f01f52573f3c7aec421e3de9821b
+          env:
+            - { name: TZ, value: America/New_York }
+          ports:
+            - { name: http, containerPort: 8971 }
+            - { name: internal, containerPort: 5000 }
+          startupProbe:
+            httpGet: { path: /api/version, port: internal }
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /api/version, port: internal }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /api/version, port: internal }
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 300m
+              memory: 1Gi
+            limits:
+              # Includes the two memory-backed volumes below.
+              memory: 4Gi
+              gpu.intel.com/i915: 1
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              add:
+                ["CHOWN", "DAC_OVERRIDE", "FOWNER", "KILL", "SETGID", "SETUID"]
+          volumeMounts:
+            - { name: data, mountPath: /config, subPath: config }
+            - { name: data, mountPath: /media/frigate, subPath: media }
+            # Decoded frames, and recording segments before they are kept or dropped.
+            - { name: shm, mountPath: /dev/shm }
+            - { name: cache, mountPath: /tmp/cache }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: frigate-data }
+        - name: seed
+          configMap: { name: frigate-seed }
+        - name: shm
+          emptyDir: { medium: Memory, sizeLimit: 192Mi }
+        - name: cache
+          emptyDir: { medium: Memory, sizeLimit: 1Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frigate
+  namespace: frigate
+spec:
+  selector:
+    app: frigate
+  ports:
+    - { name: http, port: 8971, targetPort: http }

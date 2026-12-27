@@ -1,0 +1,18 @@
+# Route for Frigate on the internal Traefik, at frigate.i.falconindy.com: the authenticated port.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: frigate
+  namespace: frigate
+  annotations:
+    lab.home/dashboard: "true"
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`frigate.i.falconindy.com`)
+      kind: Rule
+      services:
+        - name: frigate
+          port: 8971
+  tls: {}

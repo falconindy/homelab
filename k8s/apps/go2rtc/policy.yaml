@@ -2,13 +2,14 @@
 # default-deny baseline (which leaves only DNS):
 #
 #   in:  (1) the k3s Traefik on 1984 (the web UI's route);
-#        (2) Home Assistant and maramon on 1984 (the API); nothing reads the RTSP restream;
+#        (2) Home Assistant and maramon on 1984 (the API), and Frigate on 8554 (the RTSP
+#            restream);
 #        (3) the trusted LANs (10.0.1.0/24 and 10.0.100.0/24, as the `internal-only` middleware;
 #            deliberately not 10.0.20.0/24, the local-only device VLAN) and the nodes, on 8555:
 #            WebRTC viewers on Wi-Fi, and over Tailscale, whose subnet router is a node. The
 #            `go2rtc-webrtc` NodePort keeps the client's own address
 #            (`externalTrafficPolicy: Local`), so the source address is what is matched here.
-#            Nothing but Home Assistant reads RTSP.
+#            Nothing but Frigate reads RTSP.
 #   out: the cameras, on the LAN and the device VLAN. Which ports is in the Vault secret, which
 #        this file does not read, so it is as wide as Home Assistant's: everything except the
 #        cluster's own addresses and the nodes. It could be narrowed to the cameras' RTSP ports.
@@ -35,6 +36,13 @@ spec:
       toPorts:
         - ports:
             - { port: "1984", protocol: TCP }
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": frigate
+            "k8s:app": frigate
+      toPorts:
+        - ports:
+            - { port: "8554", protocol: TCP }
     - fromCIDRSet:
         - cidr: 10.0.1.0/24
         - cidr: 10.0.100.0/24

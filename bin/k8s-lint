@@ -13,7 +13,8 @@
 #       must carry a `pod-security.kubernetes.io/enforce` label (baseline or restricted; an
 #       app that genuinely needs `privileged`, such as esphome's host network, may use it only
 #       with a `lab.home/privileged-reason` annotation saying why), and every PVC a pod uses
-#       must exist beside it, bound to a PersistentVolume whose `claimRef` names it back.
+#       must exist beside it, and, unless it has a storage class that provisions it, be bound to a
+#       PersistentVolume whose `claimRef` names it back.
 #   --  No two IngressRoutes may claim the same host on the same entrypoint (Traefik picks
 #       one of them arbitrarily). This is the hazard when an app moves to k3s while a
 #       pass-through route in platform/front-door still names it: the commit that adds the
@@ -340,7 +341,9 @@ def secrets_read(spec: dict) -> set[str]:
         for source in c.get("envFrom") or []:
             names.add((source.get("secretRef") or {}).get("name"))
         for env in c.get("env") or []:
-            names.add(((env.get("valueFrom") or {}).get("secretKeyRef") or {}).get("name"))
+            names.add(
+                ((env.get("valueFrom") or {}).get("secretKeyRef") or {}).get("name")
+            )
     for vol in spec.get("volumes") or []:
         names.add((vol.get("secret") or {}).get("secretName"))
         for source in (vol.get("projected") or {}).get("sources") or []:
@@ -525,6 +528,9 @@ def main() -> int:
                 )
 
     for (ns, name), pvc in pvcs.items():
+        # A claim with a storage class is provisioned by it (local-lvm): no PV to pair with.
+        if pvc["spec"].get("storageClassName"):
+            continue
         pv_name = pvc["spec"].get("volumeName")
         pv = pvs.get(pv_name)
         if pv is None:

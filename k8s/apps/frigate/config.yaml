@@ -1,0 +1,81 @@
+# Frigate's starting config. It is copied to /config/config.yml only when that file does not exist
+# (workload.yaml): after the first start, the copy on the volume (and the UI) is what counts.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frigate-seed
+  namespace: frigate
+data:
+  config.yml: |
+    version: 0.18-0
+
+    mqtt:
+      enabled: false
+
+    # Traefik terminates TLS.
+    tls:
+      enabled: false
+    auth:
+      cookie_secure: true
+
+    telemetry:
+      version_check: false
+
+    detectors:
+      ov:
+        type: openvino
+        device: GPU
+
+    model:
+      width: 300
+      height: 300
+      input_tensor: nhwc
+      input_pixel_format: bgr
+      path: /openvino-model/ssdlite_mobilenet_v2.xml
+      labelmap_path: /openvino-model/coco_91cl_bkgr.txt
+
+    ffmpeg:
+      hwaccel_args: preset-vaapi
+
+    go2rtc:
+      streams:
+        frontdoor:
+          - rtsp://go2rtc.go2rtc.svc:8554/frontdoor
+        frontdoor_sub:
+          - rtsp://go2rtc.go2rtc.svc:8554/frontdoor_sub
+
+    objects:
+      track: [person, car, dog, cat]
+
+    record:
+      enabled: true
+      motion:
+        days: 1
+      alerts:
+        retain:
+          days: 7
+      detections:
+        retain:
+          days: 7
+
+    snapshots:
+      enabled: true
+      retain:
+        default: 7
+
+    cameras:
+      frontdoor:
+        ffmpeg:
+          output_args:
+            record: preset-record-generic-audio-copy
+          inputs:
+            - path: rtsp://127.0.0.1:8554/frontdoor_sub
+              input_args: preset-rtsp-restream
+              roles: [detect]
+            - path: rtsp://127.0.0.1:8554/frontdoor
+              input_args: preset-rtsp-restream
+              roles: [record]
+        # No width or height: detect at the sub stream's own size.
+        detect:
+          enabled: true
+          fps: 5

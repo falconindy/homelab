@@ -1,0 +1,14 @@
+# Frigate's database, config, snapshots and recordings, on a local TopoLVM volume: its SQLite
+# database does not belong on NFS. The claim is provisioned on whichever node the pod first lands
+# on and pins it there. `local-lvm` retains: removing the trial means deleting the claim, its PV
+# and then the PV's LogicalVolume (platform/topolvm/helmrelease.yaml).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: frigate-data
+  namespace: frigate
+  annotations: { kustomize.toolkit.fluxcd.io/prune: disabled }
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-lvm
+  resources: { requests: { storage: 30Gi } }

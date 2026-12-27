@@ -1,0 +1,30 @@
+# Network policy for Frigate. Everything not allowed here is denied by the default-deny baseline
+# (which leaves only DNS):
+#
+#   in:  the k3s Traefik on 8971 (route.yaml). Not 5000, which has no authentication.
+#   out: go2rtc's pod on 8554 (the RTSP restream). Nothing else: no camera and no internet.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: frigate
+  namespace: frigate
+spec:
+  endpointSelector:
+    matchLabels:
+      app: frigate
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": traefik
+            "k8s:app.kubernetes.io/name": traefik
+      toPorts:
+        - ports:
+            - { port: "8971", protocol: TCP }
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": go2rtc
+            "k8s:app": go2rtc
+      toPorts:
+        - ports:
+            - { port: "8554", protocol: TCP }

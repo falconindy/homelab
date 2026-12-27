@@ -99,6 +99,10 @@ response (a 200, not a redirect), never by following redirects.
 
 ## Storage
 
+A database that cannot live on NFS takes a local volume instead: a claim with
+`storageClassName: local-lvm` (TopoLVM) and no PV of its own, which pins the pod to the node that
+has the volume.
+
 State lives on the NAS share, mounted at `/clusterdata` on every server. A pod does
 **not** mount it with a `hostPath`: Pod Security forbids `hostPath` volumes (at `baseline`
 and above), so an administrator declares the directory as a `PersistentVolume`, bound by

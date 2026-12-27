@@ -56,6 +56,12 @@ spec:
             - { port: "80", protocol: TCP }
     - toEndpoints:
         - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": frigate
+      toPorts:
+        - ports:
+            - { port: "8971", protocol: TCP }
+    - toEndpoints:
+        - matchLabels:
             "k8s:io.kubernetes.pod.namespace": go2rtc
       toPorts:
         - ports:

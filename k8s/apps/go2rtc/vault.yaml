@@ -66,3 +66,6 @@ spec:
                 - rtsp://{{ get .Secrets "livingroom_connection" }}/stream1
               frontdoor:
                 - rtsp://{{ get .Secrets "frontdoor_connection" }}/Preview_01_main
+              # The camera's low-resolution stream, which Frigate detects on.
+              frontdoor_sub:
+                - rtsp://{{ get .Secrets "frontdoor_connection" }}/Preview_01_sub

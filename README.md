@@ -95,7 +95,7 @@ what the cluster runs for itself. A few highlights:
 | **Ingress & DNS**       | Traefik (internal and public edge), AdGuard Home, Cloudflare DDNS, geofence          |
 | **Identity & platform** | Pocket-ID (OIDC), Postgres and Immich's database (CloudNativePG), a private registry |
 | **Observability**       | Prometheus, Grafana, VictoriaLogs + Vector, blackbox/node/omada exporters            |
-| **Home & IoT**          | Home Assistant, ESPHome, Z-Wave JS, go2rtc, rtl_433, Mosquitto (MQTT), TeslaMate     |
+| **Home & IoT**          | Home Assistant, ESPHome, Z-Wave JS, go2rtc, Frigate, rtl_433, Mosquitto, TeslaMate   |
 | **Media**               | Jellyfin, \*arr suite (Sonarr/Radarr/Jackett), Deluge, Immich                        |
 | **Networking**          | Omada controller, Tailscale                                                          |
 | **Cluster**             | Flux, cert-manager, MetalLB, Cilium, TopoLVM, Vault Secrets Operator, Headlamp       |
