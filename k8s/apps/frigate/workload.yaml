@@ -13,8 +13,12 @@
 # break both. To go back to what is in git, delete /config/config.yml and restart the pod.
 #
 # ACCESS. 8971 is the authenticated UI and API, plain HTTP behind Traefik (route.yaml). The first
-# start prints a generated `admin` password in the logs. 5000 is UNauthenticated and has no
-# Service: only the kubelet's probes use it (the network policy admits no pod).
+# start prints a generated `admin` password in the logs. 5000 (the API) and 8554 (the RTSP
+# restream) are UNauthenticated: the network policy admits only Home Assistant's pod to them.
+#
+# HOME ASSISTANT. Its Frigate integration (a custom component, on the share) is pointed at
+# http://frigate.frigate.svc:5000. The sensors are fed over MQTT: Frigate publishes under
+# `frigate/` as the broker user `frigate` (vault.yaml).
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -71,9 +75,13 @@ spec:
           image: ghcr.io/blakeblackshear/frigate:0.18.4@sha256:8fb6d291e58e6ace8bf597a88090b54a4227f01f52573f3c7aec421e3de9821b
           env:
             - { name: TZ, value: America/New_York }
+            - name: FRIGATE_MQTT_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: frigate, key: mqtt_password }
           ports:
             - { name: http, containerPort: 8971 }
             - { name: internal, containerPort: 5000 }
+            - { name: rtsp, containerPort: 8554 }
           startupProbe:
             httpGet: { path: /api/version, port: internal }
             periodSeconds: 5
@@ -128,3 +136,6 @@ spec:
     app: frigate
   ports:
     - { name: http, port: 8971, targetPort: http }
+    # Home Assistant's, and nothing else's (policy.yaml).
+    - { name: internal, port: 5000, targetPort: internal }
+    - { name: rtsp, port: 8554, targetPort: rtsp }

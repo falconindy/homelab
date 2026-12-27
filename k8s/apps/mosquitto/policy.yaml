@@ -1,8 +1,8 @@
 # Network policy for mosquitto. Everything not allowed here is denied by the
 # default-deny baseline (which leaves only DNS):
 #
-#   in:  the broker's five consumers, on 1883: Home Assistant, maramon, rtl433, teslamate and
-#        mqtt-explorer, each exactly its pod and that port. Passwords and ACLs (on the share) are
+#   in:  the broker's six consumers, on 1883: Home Assistant, maramon, rtl433, teslamate,
+#        mqtt-explorer and frigate, each exactly its pod and that port. Passwords and ACLs (on the share) are
 #        the broker's own gate; this is who may try. Nothing on the LAN reaches it.
 #   out: nothing. The broker only answers, and bridges to no other broker.
 #
@@ -33,6 +33,9 @@ spec:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": mqtt-explorer
             "k8s:app": mqtt-explorer
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": frigate
+            "k8s:app": frigate
       toPorts:
         - ports:
             - { port: "1883", protocol: TCP }

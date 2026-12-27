@@ -1,6 +1,6 @@
 # mosquitto (the MQTT broker every home consumer talks to) on Kubernetes. Its state is one
 # directory (the persistence database) that two writers would corrupt, hence `Recreate`. Its
-# consumers (Home Assistant, maramon, rtl433, teslamate, mqtt-explorer) reach it at
+# consumers (Home Assistant, maramon, rtl433, teslamate, mqtt-explorer, frigate) reach it at
 # `mosquitto.mosquitto.svc:1883`, each with an egress rule in its own policy; this unit's policy
 # admits them.
 #

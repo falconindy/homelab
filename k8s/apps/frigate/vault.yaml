@@ -1,0 +1,24 @@
+# Frigate's password for the broker, from OpenBao (k8s/README.md, "Secrets from OpenBao"):
+# kv/apps/frigate, key mqtt_password. The broker's own copy is the `frigate` user in the password
+# file on the share (apps/mosquitto), so a change has to be made in both places.
+# The ServiceAccount and the VaultAuth `default` come from the `vault-auth` component
+# (k8s/components/vault-auth), which kustomization.yaml includes.
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: frigate
+  namespace: frigate
+spec:
+  vaultAuthRef: default
+  mount: kv
+  type: kv-v2
+  path: apps/frigate
+  refreshAfter: 60s
+  rolloutRestartTargets:
+    - kind: Deployment
+      name: frigate
+  destination:
+    create: true
+    name: frigate
+    transformation:
+      excludeRaw: true

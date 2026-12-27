@@ -10,7 +10,10 @@ data:
     version: 0.18-0
 
     mqtt:
-      enabled: false
+      enabled: true
+      host: mosquitto.mosquitto.svc
+      user: frigate
+      password: "{FRIGATE_MQTT_PASSWORD}"
 
     # Traefik terminates TLS.
     tls:
@@ -75,7 +78,10 @@ data:
             - path: rtsp://127.0.0.1:8554/frontdoor
               input_args: preset-rtsp-restream
               roles: [record]
-        # No width or height: detect at the sub stream's own size.
+        # The sub stream's own size, stated: left unset, a start while go2rtc is unreachable
+        # falls back to 1280x720.
         detect:
           enabled: true
+          width: 640
+          height: 480
           fps: 5
