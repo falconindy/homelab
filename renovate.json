@@ -29,6 +29,12 @@
       "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-r(?<revision>\\d+)$"
     },
     {
+      "description": "Versioned year.month.patch, where a new month is as breaking as a new year. Renovate can only call it minor (no versioning both joins the two and writes a plain tag back), so give patches a PR of their own, apart from the next month's",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["esphome/esphome", "homeassistant/home-assistant"],
+      "separateMinorPatch": true
+    },
+    {
       "matchPackageNames": ["postgres"],
       "matchUpdateTypes": ["minor", "patch"]
     },
@@ -72,6 +78,12 @@
       "internalChecksAsSuccess": true,
       "automerge": true,
       "automergeStrategy": "rebase"
+    },
+    {
+      "description": "A new month waits for review, like a new year; only patches within a month automerge",
+      "matchPackageNames": ["esphome/esphome"],
+      "matchUpdateTypes": ["minor"],
+      "automerge": false
     },
     {
       "description": "Low-priority, but from registries with no release timestamps, where minimumReleaseAge would hold updates forever: merged as soon as seen",
