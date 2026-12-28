@@ -23,6 +23,12 @@
       "enabled": false
     },
     {
+      "description": "Tags are <NUT version>-r<image revision>. The default docker versioning reads -rN as a variant and only offers releases with the same N",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["instantlinux/nut-upsd"],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-r(?<revision>\\d+)$"
+    },
+    {
       "matchPackageNames": ["postgres"],
       "matchUpdateTypes": ["minor", "patch"]
     },
