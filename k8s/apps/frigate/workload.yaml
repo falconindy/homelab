@@ -12,9 +12,10 @@
 # masks, object filters) and Frigate rewrites it on upgrades, so a ConfigMap mounted over it would
 # break both. To go back to what is in git, delete /config/config.yml and restart the pod.
 #
-# ACCESS. 8971 is the authenticated UI and API, plain HTTP behind Traefik (route.yaml). The first
-# start prints a generated `admin` password in the logs. 5000 (the API) and 8554 (the RTSP
-# restream) are UNauthenticated: the network policy admits only Home Assistant's pod to them.
+# ACCESS. Nothing asks for a login. 5000 (the UI and API, as admin) is open to Traefik (route.yaml)
+# and Home Assistant's pod, and 8554 (the RTSP restream) to Home Assistant's alone: the network
+# policy and Traefik's `internal-only` allow-list are the only gates. Frigate's own login is on
+# 8971, which has no Service and which the policy admits nobody to.
 #
 # HOME ASSISTANT. Its Frigate integration (a custom component, on the share) is pointed at
 # http://frigate.frigate.svc:5000. The sensors are fed over MQTT: Frigate publishes under
@@ -135,7 +136,6 @@ spec:
   selector:
     app: frigate
   ports:
-    - { name: http, port: 8971, targetPort: http }
-    # Home Assistant's, and nothing else's (policy.yaml).
+    # Traefik's and Home Assistant's (policy.yaml).
     - { name: internal, port: 5000, targetPort: internal }
     - { name: rtsp, port: 8554, targetPort: rtsp }

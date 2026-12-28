@@ -1,9 +1,9 @@
 # Network policy for Frigate. Everything not allowed here is denied by the default-deny baseline
 # (which leaves only DNS):
 #
-#   in:  (1) the k3s Traefik on 8971 (route.yaml);
-#        (2) Home Assistant on 5000 (the API) and 8554 (the restream), neither of which has
-#            authentication, so this is their only gate.
+#   in:  (1) the k3s Traefik on 5000 (route.yaml);
+#        (2) Home Assistant on 5000 (the API) and 8554 (the restream).
+#        Neither port has authentication.
 #   out: (1) go2rtc's pod on 8554 (the RTSP restream);
 #        (2) mosquitto's pod on 1883.
 #        Nothing else: no camera and no internet.
@@ -23,7 +23,7 @@ spec:
             "k8s:app.kubernetes.io/name": traefik
       toPorts:
         - ports:
-            - { port: "8971", protocol: TCP }
+            - { port: "5000", protocol: TCP }
     - fromEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": homeassistant

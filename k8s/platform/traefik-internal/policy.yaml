@@ -59,7 +59,7 @@ spec:
             "k8s:io.kubernetes.pod.namespace": frigate
       toPorts:
         - ports:
-            - { port: "8971", protocol: TCP }
+            - { port: "5000", protocol: TCP }
     - toEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": go2rtc
