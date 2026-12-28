@@ -43,8 +43,41 @@
     {
       "description": "Jackett releases daily; batch to one PR per week. updateNotScheduled=false stops Renovate pushing newer releases onto the open PR outside the window",
       "matchPackageNames": ["linuxserver/jackett"],
-      "schedule": ["* 0-3 * * 1"],
+      "schedule": ["* * * * 1"],
       "updateNotScheduled": false
+    },
+    {
+      "description": "Low-priority containers: merged without review, which Flux then deploys. internalChecksAsSuccess lets the release-age check stand in for CI, which this repo lacks",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": [
+        "esphome/esphome",
+        "favonia/cloudflare-ddns",
+        "instantlinux/nut-upsd",
+        "linuxserver/jackett",
+        "linuxserver/radarr",
+        "linuxserver/sonarr",
+        "nginx",
+        "smeagolworms4/mqtt-explorer",
+        "stirlingtools/stirling-pdf",
+        "tailscale/tailscale"
+      ],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "minimumReleaseAge": "3 days",
+      "internalChecksAsSuccess": true,
+      "automerge": true,
+      "automergeStrategy": "rebase"
+    },
+    {
+      "description": "Low-priority, but from registries with no release timestamps, where minimumReleaseAge would hold updates forever: merged as soon as seen",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": [
+        "ghcr.io/thelounge/thelounge",
+        "registry.k8s.io/kubectl"
+      ],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "ignoreTests": true,
+      "automerge": true,
+      "automergeStrategy": "rebase"
     },
     {
       "description": "A chart's images are pinned in its values (bin/helm-image-check), so a chart bump and its image bumps go in one PR: the images must move with the chart",
