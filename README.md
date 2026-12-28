@@ -151,8 +151,7 @@ Everything _inside_ OpenBao that would otherwise be a pile of `bao write` comman
 in [`tofu/`](tofu/), one module per engine: the SSH CA, OIDC login, the
 Kubernetes workload-identity roles and the policies.
 
-CA-generating steps sit behind a `bootstrap` flag so a routine `plan` can never regenerate a
-live CA; a running cluster is _adopted_ with `tofu import`, not rebuilt. State lives in a
+A running cluster is _adopted_ with `tofu import`, not rebuilt. State lives in a
 Postgres on the bastion, reached with `bin/tofu-state`, never in the repo. See
 [`tofu/README.md`](tofu/README.md) for per-module setup.
 
@@ -173,7 +172,6 @@ site.yml          top-level playbook; inventory/ has hosts + group_vars
 os/               files and templates the roles install on the hosts
 tofu/             OpenTofu config for OpenBao (modules/vault/<engine>, through the Vault provider)
 bin/              operator tooling — see below
-grafana/          provisioned dashboards
 geofence/         the public edge's geo filter (Go)
 homeassistant/    Home Assistant packages
 RUNBOOK.md        break-glass procedures (root-token ceremony, restoring k3s, etc.)
