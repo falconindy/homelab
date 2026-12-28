@@ -28,7 +28,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: server
-          image: linuxserver/jackett:0.25.225@sha256:89f06e6344a145ce906bfd9e60de3731df99572c6da09d72421558a8f5a0ff21
+          image: linuxserver/jackett:0.25.273@sha256:5d4f4e32a8828727d26d6401ddfa8792e815ee3e6a221fb30021a5a6cbc35035
           ports:
             - name: http
               containerPort: 9117
