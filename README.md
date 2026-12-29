@@ -96,7 +96,7 @@ what the cluster runs for itself. A few highlights:
 | **Identity & platform** | Pocket-ID (OIDC), Postgres and Immich's database (CloudNativePG), a private registry |
 | **Observability**       | Prometheus, Grafana, VictoriaLogs + Vector, blackbox/node/omada exporters            |
 | **Home & IoT**          | Home Assistant, ESPHome, Z-Wave JS, go2rtc, Frigate, rtl_433, Mosquitto, TeslaMate   |
-| **Media**               | Jellyfin, \*arr suite (Sonarr/Radarr/Jackett), Deluge, Immich                        |
+| **Media**               | Jellyfin, \*arr suite (Sonarr/Radarr/Jackett), qBittorrent, Immich                   |
 | **Networking**          | Omada controller, Tailscale                                                          |
 | **Cluster**             | Flux, cert-manager, MetalLB, Cilium, TopoLVM, Vault Secrets Operator, Headlamp       |
 | **Utilities**           | The Lounge (IRC), Stirling PDF                                                       |
@@ -158,7 +158,7 @@ Postgres on the bastion, reached with `bin/tofu-state`, never in the repo. See
 ### Renovate — the dependencies
 
 Renovate opens a PR for every image and chart bump in `k8s/`, for the k3s and Cilium
-versions and the Omada controller image in the Ansible roles. Major bumps are held back for the touchy ones (Postgres, Deluge).
+versions and the Omada controller image in the Ansible roles. Major bumps are held back for the touchy ones (Postgres).
 Merge a manifest PR and Flux applies it; the Ansible ones are applied with `site.yml`.
 
 ---

@@ -9,7 +9,7 @@ resources:
   - namespace.yaml
   - storage.yaml
   - jackett.yaml
-  - deluge.yaml
+  - qbittorrent.yaml
   - jellyfin.yaml
   - sonarr.yaml
   - radarr.yaml

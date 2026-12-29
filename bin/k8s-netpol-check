@@ -194,14 +194,14 @@ spec:
 ---
 apiVersion: v1
 kind: Pod
-metadata: { name: deluge, namespace: $geo, labels: { app: deluge } }
+metadata: { name: qbittorrent, namespace: $geo, labels: { app: qbittorrent } }
 spec:
   containers:
     - name: listener
       image: $nginx_img
       command: ["sh", "-c"]
       args:
-        - printf 'server { listen 52520; } server { listen 8112; }' > /etc/nginx/conf.d/default.conf && exec nginx -g 'daemon off;'
+        - printf 'server { listen 52520; } server { listen 8080; }' > /etc/nginx/conf.d/default.conf && exec nginx -g 'daemon off;'
       resources: { requests: { cpu: 5m, memory: 16Mi }, limits: { memory: 64Mi } }
     - name: curl
       image: $curl_img
@@ -259,7 +259,7 @@ server_node=$(k -n "$in" get pod server -o 'jsonpath={.spec.nodeName}')
 if [ "$do_edge" -eq 1 ]; then
   edge_ip=$(k -n "$edge" get pod edge -o 'jsonpath={.status.podIP}')
   geo_ip=$(k -n "$geo" get pod geo -o 'jsonpath={.status.podIP}')
-  deluge_ip=$(k -n "$geo" get pod deluge -o 'jsonpath={.status.podIP}')
+  qbittorrent_ip=$(k -n "$geo" get pod qbittorrent -o 'jsonpath={.status.podIP}')
   immich_ip=$(k -n "$geo" get pod immich -o 'jsonpath={.status.podIP}')
   pocketid_ip=$(k -n "$geo" get pod pocketid -o 'jsonpath={.status.podIP}')
 fi
@@ -351,7 +351,7 @@ if [ "$do_edge" -eq 1 ]; then
   sed -e "s/namespace: pocket-id/namespace: $geo/" \
     -e "s/\"k8s:io.kubernetes.pod.namespace\": ingress-public/\"k8s:io.kubernetes.pod.namespace\": $edge/" \
     "$repo/k8s/apps/pocket-id/policy.yaml" | k apply -f - >/dev/null
-  # The media policy file holds all five apps' policies; only the deluge one selects a pod here.
+  # The media policy file holds all five apps' policies; only the qbittorrent one selects a pod here.
   sed -e "s/namespace: media/namespace: $geo/" \
     -e "s/\"k8s:io.kubernetes.pod.namespace\": ingress-public/\"k8s:io.kubernetes.pod.namespace\": $edge/" \
     "$repo/k8s/apps/media/policy.yaml" | k apply -f - >/dev/null
@@ -405,11 +405,11 @@ if [ "$do_edge" -eq 1 ]; then
   expect blocked "egress to the Kubernetes API" "$geo" geo https://10.43.0.1/
   expect blocked "egress to the internet" "$geo" geo https://1.1.1.1/
 
-  echo "  deluge's peer port (the edge's TCP router, k8s/apps/media/policy.yaml on a pod labelled app=deluge):"
-  expect reached "the edge reaches the deluge pod's peer port (:52520)" "$edge" edge "http://$deluge_ip:52520/"
-  expect blocked "the edge cannot reach the deluge pod's web UI (:8112)" "$edge" edge "http://$deluge_ip:8112/"
-  expect blocked "a pod in an exempt namespace cannot reach the peer port" "$out" stranger "http://$deluge_ip:52520/"
-  expect blocked "a pod in another namespace cannot reach the peer port" "$in" client "http://$deluge_ip:52520/"
+  echo "  qbittorrent's peer port (the edge's TCP router, k8s/apps/media/policy.yaml on a pod labelled app=qbittorrent):"
+  expect reached "the edge reaches the qbittorrent pod's peer port (:52520)" "$edge" edge "http://$qbittorrent_ip:52520/"
+  expect blocked "the edge cannot reach the qbittorrent pod's web UI (:8080)" "$edge" edge "http://$qbittorrent_ip:8080/"
+  expect blocked "a pod in an exempt namespace cannot reach the peer port" "$out" stranger "http://$qbittorrent_ip:52520/"
+  expect blocked "a pod in another namespace cannot reach the peer port" "$in" client "http://$qbittorrent_ip:52520/"
   expect blocked "a pod in an exempt namespace cannot reach the edge's :52520" "$out" stranger "http://$edge_ip:52520/"
   expect blocked "a pod in another namespace cannot reach the edge's :52520" "$in" client "http://$edge_ip:52520/"
 

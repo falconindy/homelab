@@ -108,8 +108,8 @@ spec:
       toPorts:
         - ports:
             - { port: "7878", protocol: TCP } # radarr
+            - { port: "8080", protocol: TCP } # qbittorrent
             - { port: "8096", protocol: TCP } # jellyfin
-            - { port: "8112", protocol: TCP } # deluge
             - { port: "8989", protocol: TCP } # sonarr
             - { port: "9117", protocol: TCP } # jackett
     - toEndpoints:

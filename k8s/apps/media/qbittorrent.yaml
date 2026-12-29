@@ -1,0 +1,159 @@
+# qBittorrent (torrent client) on Kubernetes. One replica, user 911:911 (the owner of the library
+# and of /media/downloads), every capability dropped and a read-only root filesystem, and the
+# shared /media volume so a download and its hardlink in the library stay one filesystem.
+#
+# The image (home-operations) is rootless and tagged with qBittorrent's own version. Its tags can be
+# rebuilt, so the digest is what pins it.
+#
+# SETTINGS. The ConfigMap below replaces the image's /defaults/qBittorrent.conf, which the image
+# copies into /config ONLY when there is no config there yet. It is a first-boot seed: after that
+# qBittorrent owns the file, and a change here does nothing (change it in the web UI). The image's
+# own default is not used because it skips the password for every private address (which is all of
+# Traefik's traffic), turns CSRF and Host checks off and keeps resume data in SQLite, on NFS here.
+#
+# No password is set in the seed. Until one is set in the web UI (Tools > Options > WebUI), each
+# start prints a temporary one for `admin` to the log. Sonarr and Radarr use an API key generated
+# there instead, so they don't hold the login password.
+#
+# Its peer port, TCP 52520, is served by the public edge: the edge's TCP router connects to this
+# Service's 52520, and the policy (policy.yaml) lets only the edge's pod reach it. So every inbound
+# peer has the edge pod's address, and the seed allows more than one connection per address
+# (libtorrent's default is one). Nothing from the internet arrives unless the router forwards TCP
+# 52520 to the edge's address. Downloads never depend on it; this is for inbound connectability.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: qbittorrent-seed
+  namespace: media
+data:
+  # A `;` outside quotes starts a comment in this file format.
+  qBittorrent.conf: |
+    [AutoRun]
+    enabled=false
+    program=
+
+    [LegalNotice]
+    Accepted=true
+
+    [BitTorrent]
+    Session\DefaultSavePath=/media/downloads/complete
+    Session\TempPath=/media/downloads/incomplete
+    Session\TempPathEnabled=true
+    Session\Port=52520
+    Session\MultiConnectionsPerIp=true
+    Session\ResumeDataStorageType=Legacy
+    Session\DiskIOType=SimplePreadPwrite
+    Session\QueueingSystemEnabled=true
+    Session\MaxActiveDownloads=5
+    Session\MaxActiveUploads=10
+    Session\MaxActiveTorrents=8
+    Session\GlobalMaxRatio=2
+    Session\ShareLimitAction=Stop
+
+    [Network]
+    PortForwardingEnabled=false
+
+    [Preferences]
+    WebUI\Address=*
+    WebUI\Port=8080
+    WebUI\CSRFProtection=true
+    WebUI\HostHeaderValidation=true
+    WebUI\ServerDomains="qbittorrent.i.falconindy.com;qbittorrent.media.svc.cluster.local"
+    WebUI\UseUPnP=false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qbittorrent
+  namespace: media
+spec:
+  replicas: 1
+  # One writer, ever: its config and resume data are on the share (k8s/README.md,
+  # "Stateful services").
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: qbittorrent
+  template:
+    metadata:
+      labels:
+        app: qbittorrent
+    spec:
+      priorityClassName: lab-low
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # Time to stop the torrents and write their resume data.
+      terminationGracePeriodSeconds: 120
+      containers:
+        - name: server
+          image: ghcr.io/home-operations/qbittorrent:5.3.2@sha256:521b3d7d413eef94113ae9fde15c7589fc83480754a279d2da87d45b4d8b53f3
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 911
+            runAsGroup: 911
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - { name: media, mountPath: /media }
+            - { name: config, mountPath: /config }
+            - { name: seed, mountPath: /defaults, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: media
+          persistentVolumeClaim: { claimName: media }
+        - name: config
+          persistentVolumeClaim: { claimName: qbittorrent-config }
+        - name: seed
+          configMap: { name: qbittorrent-seed }
+        - name: tmp
+          emptyDir: { sizeLimit: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: qbittorrent
+  namespace: media
+spec:
+  selector:
+    app: qbittorrent
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+    - name: peer
+      port: 52520
+      targetPort: 52520

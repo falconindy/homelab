@@ -1,17 +1,18 @@
-# The media clique: jackett, deluge, jellyfin, sonarr, radarr. One namespace, one unit: they are
+# The media clique: jackett, qbittorrent, jellyfin, sonarr, radarr. One namespace, one unit: they are
 # changed together, because Sonarr and Radarr store the other three's addresses in their own
 # databases, and all share the hardlinked /clusterdata/media tree.
 #
 # Every Deployment here is `replicas: 1` and `strategy: Recreate`, like the other apps with state.
 #
 # Pod Security is `baseline`, not `restricted`, and the reason is the apps themselves:
-#   - the linuxserver images (jackett, deluge, sonarr, radarr) start as root and drop to
+#   - the linuxserver images (jackett, sonarr, radarr) start as root and drop to
 #     PUID/PGID, so they need CHOWN, DAC_OVERRIDE, FOWNER, SETUID and SETGID added back to
 #     `drop: [ALL]`, which `restricted` forbids (as it does for stirling);
 #   - Jellyfin runs as ROOT with every capability dropped (its config, data, log and metadata
 #     directories are root-owned on the share, so a non-root user could not write them), and
 #     `restricted` requires runAsNonRoot.
-# `baseline` allows both and still forbids hostPath, privileged and host namespaces.
+# qBittorrent alone would meet `restricted` (non-root, every capability dropped).
+# `baseline` allows all three and still forbids hostPath, privileged and host namespaces.
 apiVersion: v1
 kind: Namespace
 metadata:

@@ -3,13 +3,13 @@
 # PersistentVolumes bound to a single claim each, because Pod Security forbids a hostPath in a
 # pod (k8s/README.md, "Storage").
 #
-# The media volume is mounted by deluge, sonarr, radarr and jellyfin, always as the SAME claim at
+# The media volume is mounted by qbittorrent, sonarr, radarr and jellyfin, always as the SAME claim at
 # /media. That is what keeps a hardlink from `downloads` into the library one filesystem: they
 # are all one mount of one NFS export, so a hardlink made by Sonarr or Radarr never turns into a
 # copy. It is ReadWriteMany for that reason (four pods, on whichever nodes the scheduler picks).
 #
-# The config directories are one per app, ReadWriteOnce, and hold SQLite databases on NFS, so
-# each app is a single replica with Recreate and is never run twice.
+# The config directories are one per app, ReadWriteOnce, and hold state on NFS (SQLite databases,
+# qBittorrent's resume files), so each app is a single replica with Recreate and is never run twice.
 ---
 apiVersion: v1
 kind: PersistentVolume
@@ -68,7 +68,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: media-deluge-config
+  name: media-qbittorrent-config
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
@@ -76,20 +76,20 @@ spec:
   accessModes: [ReadWriteOnce]
   persistentVolumeReclaimPolicy: Retain
   storageClassName: ""
-  claimRef: { namespace: media, name: deluge-config }
-  hostPath: { path: /clusterdata/deluge, type: Directory }
+  claimRef: { namespace: media, name: qbittorrent-config }
+  hostPath: { path: /clusterdata/qbittorrent, type: Directory }
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: deluge-config
+  name: qbittorrent-config
   namespace: media
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   accessModes: [ReadWriteOnce]
   storageClassName: ""
-  volumeName: media-deluge-config
+  volumeName: media-qbittorrent-config
   resources: { requests: { storage: 1Gi } }
 ---
 apiVersion: v1

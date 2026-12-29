@@ -44,15 +44,6 @@
       "enabled": false
     },
     {
-      "matchPackageNames": ["linuxserver/deluge"],
-      "matchUpdateTypes": ["minor", "patch", "release"]
-    },
-    {
-      "matchPackageNames": ["linuxserver/deluge"],
-      "matchUpdateTypes": ["major"],
-      "enabled": false
-    },
-    {
       "description": "Jackett releases daily; batch to one PR per week. updateNotScheduled=false stops Renovate pushing newer releases onto the open PR outside the window",
       "matchPackageNames": ["linuxserver/jackett"],
       "schedule": ["* * * * 1"],

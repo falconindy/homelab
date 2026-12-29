@@ -1,7 +1,7 @@
 # radarr (movies manager) on Kubernetes. One replica, PUID/PGID 911, the shared /media volume (so an
-# import makes a hardlink, not a copy) and its config directory. It reaches deluge, jackett and
+# import makes a hardlink, not a copy) and its config directory. It reaches qbittorrent, jackett and
 # jellyfin by the names stored in its own database: the Services in this namespace
-# (deluge.media.svc.cluster.local and so on), which keep port 80 for that reason.
+# (qbittorrent.media.svc.cluster.local:8080; jackett and jellyfin on port 80).
 #
 # Radarr believes an X-Forwarded-For only from a loopback connection, so behind Traefik it would
 # demand a login and build http:// redirect URLs. Its own `TrustedNetworks` setting in config.xml

@@ -136,7 +136,7 @@ table inet homelab {
     # accepted here, which is what the accept policy would do anyway).
     meta pkttype { broadcast, multicast } counter {{ 'drop' if enforce else 'accept' }} comment "unmatched bcast/mcast"
     # Unmatched unicast from the internet is almost all late UDP replies to
-    # deluge's peer traffic whose NAT entry has expired. Nothing legitimate from
+    # BitTorrent peer traffic whose NAT entry has expired. Nothing legitimate from
     # the internet ends here (tailscale is accepted above), so count, don't log.
     ip saddr != { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } counter {{ 'drop' if enforce else 'accept' }} comment "unmatched internet"
     # Unicast SSDP replies to M-SEARCHes that bridge-mode containers (e.g.

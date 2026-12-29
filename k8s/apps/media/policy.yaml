@@ -2,17 +2,17 @@
 # opt-out baseline), so this file states every flow, and nothing else is allowed.
 #
 #   in:  Traefik reaches all five (the web UIs).
-#        sonarr and radarr reach deluge, jackett and jellyfin, and nothing else reaches any of them.
+#        sonarr and radarr reach qbittorrent, jackett and jellyfin, and nothing else reaches any of them.
 #   out: sonarr and radarr reach those same three. All five reach PUBLIC addresses only (indexers,
 #        trackers and peers, metadata providers, notification services), with the private,
 #        link-local and carrier-grade ranges excluded so a compromised app cannot reach the LAN,
 #        the nodes, the cluster or another namespace through that rule (the thelounge pattern).
 #
-# The ports are the CONTAINER ports (8112, not the Service's 80): Cilium evaluates policy after
-# the Service has been translated to the pod. The Service's port 80 for deluge, jackett and
+# The ports are the CONTAINER ports (9117, not the Service's 80): Cilium evaluates policy after
+# the Service has been translated to the pod. The Service's port 80 for jackett and
 # jellyfin exists only so the addresses stored in Sonarr and Radarr keep working.
 #
-# Deluge's peer port (TCP 52520) is open to ONE peer: the public edge's pod, whose TCP router
+# qBittorrent's peer port (TCP 52520) is open to ONE peer: the public edge's pod, whose TCP router
 # carries the internet's inbound BitTorrent connections to it. Nothing else may reach it, and
 # nothing from the internet reaches it unless the router forwards the port to the edge.
 ---
@@ -52,12 +52,12 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: deluge
+  name: qbittorrent
   namespace: media
 spec:
   endpointSelector:
     matchLabels:
-      app: deluge
+      app: qbittorrent
   ingress:
     - fromEndpoints:
         - matchLabels:
@@ -71,7 +71,7 @@ spec:
             "k8s:app": radarr
       toPorts:
         - ports:
-            - { port: "8112", protocol: TCP }
+            - { port: "8080", protocol: TCP }
     # The peer port, from the public edge's pod only (platform/ingress-public). The
     # edge's TCP router connects here, so every inbound BitTorrent peer arrives from that one pod.
     - fromEndpoints:
@@ -153,10 +153,10 @@ spec:
     - toEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": media
-            "k8s:app": deluge
+            "k8s:app": qbittorrent
       toPorts:
         - ports:
-            - { port: "8112", protocol: TCP }
+            - { port: "8080", protocol: TCP }
     - toEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": media
@@ -201,10 +201,10 @@ spec:
     - toEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": media
-            "k8s:app": deluge
+            "k8s:app": qbittorrent
       toPorts:
         - ports:
-            - { port: "8112", protocol: TCP }
+            - { port: "8080", protocol: TCP }
     - toEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": media

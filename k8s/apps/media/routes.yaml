@@ -23,7 +23,7 @@ spec:
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
-  name: deluge
+  name: qbittorrent
   namespace: media
   annotations:
     lab.home/dashboard: "true"
@@ -31,11 +31,11 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`deluge.i.falconindy.com`)
+    - match: Host(`qbittorrent.i.falconindy.com`)
       kind: Rule
       services:
-        - name: deluge
-          port: 80
+        - name: qbittorrent
+          port: 8080
   tls: {}
 ---
 apiVersion: traefik.io/v1alpha1
