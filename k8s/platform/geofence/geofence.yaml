@@ -19,10 +19,9 @@
 # THE DATABASE is MaxMind's GeoLite2-City.mmdb in /clusterdata/geoip on the NAS share, mounted
 # read-only through a PersistentVolume (same pattern as static-www). The service polls the file's
 # mtime every minute and swaps a new one in without a restart; a file that does not open is
-# rejected and the old database keeps serving. To refresh it, copy the new .mmdb over the old one
-# (write it next to it, then `mv`, so it is never half-written). The service logs
-# `database: loaded ...` and exports geofence_database_build_timestamp_seconds, which the
-# GeofenceDatabaseStale alert watches.
+# rejected and the old database keeps serving. The `geoipupdate` CronJob (geoipupdate.yaml) keeps
+# it current. The service logs `database: loaded ...` and exports
+# geofence_database_build_timestamp_seconds, which the GeofenceDatabaseStale alert watches.
 #
 # ONE REPLICA, rolled with maxSurge 1 / maxUnavailable 0 and a readiness probe that passes only once
 # the database is loaded: a deploy or a database swap never leaves a gap. A node loss costs the

@@ -29,3 +29,36 @@ spec:
       toPorts:
         - ports:
             - { port: "8080", protocol: TCP }
+---
+# The database updater (geoipupdate.yaml): MaxMind's API and the object store its downloads redirect
+# to (the host MaxMind documents), nothing else, and nothing in. The DNS rule is what lets Cilium
+# learn those names' addresses (k8s/README.md, "Network policy").
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-geoipupdate
+  namespace: geofence
+spec:
+  endpointSelector:
+    matchLabels:
+      app: geoipupdate
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": kube-system
+            "k8s:k8s-app": kube-dns
+      toPorts:
+        - ports: [{ port: "53", protocol: ANY }]
+          rules:
+            dns:
+              - { matchName: updates.maxmind.com }
+              - {
+                  matchName: mm-prod-geoip-databases.a2649acb697e2c09b632799562c076f2.r2.cloudflarestorage.com,
+                }
+    - toFQDNs:
+        - { matchName: updates.maxmind.com }
+        - {
+            matchName: mm-prod-geoip-databases.a2649acb697e2c09b632799562c076f2.r2.cloudflarestorage.com,
+          }
+      toPorts:
+        - ports: [{ port: "443", protocol: TCP }]
