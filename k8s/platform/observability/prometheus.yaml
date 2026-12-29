@@ -569,6 +569,15 @@ data:
     groups:
       - name: homelab
         rules:
+          # Always fires, on purpose: the dead man's switch. Alertmanager turns it into pings to
+          # Healthchecks.io, which alarms when they stop. The dashboard banner leaves it out.
+          - alert: Watchdog
+            expr: vector(1)
+            labels:
+              severity: none
+            annotations:
+              summary: "Alerting heartbeat (always firing)"
+
           # --- Raft leadership: OpenBao ---
           # OpenBao keeps Vault's `vault_*` metric names.
           - alert: OpenBaoNoActiveNode

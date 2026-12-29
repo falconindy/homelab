@@ -162,7 +162,7 @@ spec:
             - { port: "9202", protocol: TCP }
 ---
 # Alertmanager takes alerts from Prometheus (which also scrapes it), on 9093, and makes one
-# connection of its own, to Pushover. Its UI has no route (alertmanager.yaml).
+# connections of its own to Pushover and Healthchecks.io. Its UI has no route (alertmanager.yaml).
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -187,8 +187,12 @@ spec:
             "k8s:k8s-app": kube-dns
       toPorts:
         - ports: [{ port: "53", protocol: ANY }]
-          rules: { dns: [{ matchName: api.pushover.net }] }
-    - toFQDNs: [{ matchName: api.pushover.net }]
+          rules:
+            {
+              dns:
+                [{ matchName: api.pushover.net }, { matchName: hc-ping.com }],
+            }
+    - toFQDNs: [{ matchName: api.pushover.net }, { matchName: hc-ping.com }]
       toPorts:
         - ports: [{ port: "443", protocol: TCP }]
 ---

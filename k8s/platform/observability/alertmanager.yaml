@@ -1,8 +1,10 @@
 # Alertmanager: takes the alerts Prometheus fires (prometheus.yaml) and pushes them to phones
-# through Pushover. Its configuration is alertmanager-config.yml, made into a ConfigMap by
+# through Pushover, and pings Healthchecks.io as a dead man's switch. Its configuration is alertmanager-config.yml, made into a ConfigMap by
 # kustomization.yaml, so an edit gets a new ConfigMap name and a new pod.
 #
-# The Pushover keys come from OpenBao (vault.yaml) and are mounted as files.
+# The Pushover keys and the Healthchecks.io ping URL come from OpenBao (vault.yaml) and are mounted
+# as files. The ping URL's mount is optional, so that without it the pod still starts and pushes
+# alerts; the failed pings then raise AlertNotificationsFailing.
 #
 # No route on purpose: the web UI and API have no login, and anyone who reached them could silence
 # every alert. To see or silence alerts:
@@ -76,12 +78,19 @@ spec:
                 mountPath: /etc/alertmanager/pushover,
                 readOnly: true,
               }
+            - {
+                name: healthchecks,
+                mountPath: /etc/alertmanager/healthchecks,
+                readOnly: true,
+              }
             - { name: data, mountPath: /alertmanager }
       volumes:
         - name: config
           configMap: { name: alertmanager-config }
         - name: pushover
           secret: { secretName: alertmanager-pushover }
+        - name: healthchecks
+          secret: { secretName: alertmanager-healthchecks, optional: true }
         - name: data
           emptyDir: {}
 ---

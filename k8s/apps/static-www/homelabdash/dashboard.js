@@ -150,8 +150,11 @@ async function watchAlerts() {
       const res = await fetch(`${PROM_ADDR}/api/v1/alerts`);
       if (res.ok) {
         const body = await res.json();
+        // Watchdog always fires (the dead man's switch, prometheus.yaml).
         alertsData = (body.data?.alerts || []).filter(
-          (a) => a.state === "firing" || a.state === "pending",
+          (a) =>
+            (a.state === "firing" || a.state === "pending") &&
+            a.labels?.alertname !== "Watchdog",
         );
         renderAlerts();
       }

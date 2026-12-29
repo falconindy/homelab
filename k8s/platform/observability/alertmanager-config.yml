@@ -2,6 +2,11 @@
 #   critical   high priority (sounds during Pushover's quiet hours), repeated every 4 hours
 #   others     normal priority, repeated daily
 #   resolved   low priority (no sound)
+#
+# The exception is Watchdog, which always fires (prometheus.yaml) and is not pushed: it pings
+# Healthchecks.io every few minutes, and Healthchecks raises the alarm when the pings stop, which
+# is how a dead Prometheus, Alertmanager, cluster or internet link gets noticed. The check there
+# has a period of 5 minutes and a grace time of 10.
 route:
   receiver: pushover
   group_by: [alertname, severity]
@@ -9,11 +14,23 @@ route:
   group_interval: 5m
   repeat_interval: 24h
   routes:
+    - matchers: ['alertname="Watchdog"']
+      receiver: healthchecks
+      group_wait: 0s
+      group_interval: 1m
+      repeat_interval: 4m
     - matchers: ['severity="critical"']
       receiver: pushover
       repeat_interval: 4h
 
 receivers:
+  - name: healthchecks
+    webhook_configs:
+      # The check's ping URL. Any request to it counts as a ping. No "resolved" message: it would
+      # count as one too, and say all is well just as Watchdog stopped.
+      - url_file: /etc/alertmanager/healthchecks/ping_url
+        send_resolved: false
+
   - name: pushover
     pushover_configs:
       - user_key_file: /etc/alertmanager/pushover/user_key
