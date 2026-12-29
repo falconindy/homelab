@@ -71,7 +71,18 @@ data:
     rule_files:
       - /etc/prometheus/alerts.yml
 
+    # Where firing alerts go: Alertmanager (alertmanager.yaml), which pushes them to phones.
+    alerting:
+      alertmanagers:
+        - static_configs:
+            - targets: ["alertmanager.observability.svc:9093"]
+
     scrape_configs:
+      # Alertmanager, for TargetDown and AlertNotificationsFailing.
+      - job_name: alertmanager
+        static_configs:
+          - targets: ["alertmanager.observability.svc:9093"]
+
       # The OpenBao servers, as the name vault.i.falconindy.com expands to (the nodes' CoreDNS answers
       # it with every server, k8s/platform/coredns-custom): a standby serves its own metrics (the
       # listener's unauthenticated_metrics_access), and the TLS name has to be the one the
@@ -546,7 +557,8 @@ data:
           - source_labels: [__meta_kubernetes_pod_node_name]
             target_label: node
 ---
-# Alerting rules: no Alertmanager, so these exist to be read through /api/v1/alerts (the dashboard banner).
+# Alerting rules. Firing alerts go to Alertmanager (alertmanager.yaml) and from there to Pushover;
+# the dashboard banner also reads them through /api/v1/alerts.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -588,6 +600,16 @@ data:
               # Not every scrape job sets host, so fall back rather than print "on ".
               summary: "Scrape target down: {{ $labels.job }} on {{ with $labels.host }}{{ . }}{{ else }}{{ $labels.instance }}{{ end }}"
               description: "Prometheus has failed to scrape this target for more than 5 minutes."
+
+          # A push that Pushover refused or that never got there. It cannot announce itself by
+          # push; the dashboard banner shows it.
+          - alert: AlertNotificationsFailing
+            expr: sum by (integration) (increase(alertmanager_notifications_failed_total[15m])) > 0
+            labels:
+              severity: warning
+            annotations:
+              summary: "Alertmanager cannot deliver {{ $labels.integration }} notifications"
+              description: "Notifications failed in the last 15 minutes. `kubectl -n observability logs deploy/alertmanager` has the reason."
 
           - alert: OpenBaoSealed
             expr: vault_core_unsealed{job="openbao"} == 0

@@ -1,0 +1,31 @@
+# Alertmanager's Pushover keys, from OpenBao (k8s/README.md, "Secrets from OpenBao"), at
+# kv/apps/observability/pushover (names only here):
+#   user_key   the user key on the Pushover dashboard
+#   token      the API token of the application registered there for these alerts
+# The ServiceAccount and the VaultAuth `default` come from the `vault-auth` component
+# (k8s/components/vault-auth), which kustomization.yaml includes.
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: alertmanager-pushover
+  namespace: observability
+spec:
+  vaultAuthRef: default
+  mount: kv
+  type: kv-v2
+  path: apps/observability/pushover
+  refreshAfter: 60s
+  rolloutRestartTargets:
+    - kind: Deployment
+      name: alertmanager
+  destination:
+    create: true
+    name: alertmanager-pushover
+    transformation:
+      excludeRaw: true
+      excludes: [".*"]
+      templates:
+        user_key:
+          text: '{{ get .Secrets "user_key" }}'
+        token:
+          text: '{{ get .Secrets "token" }}'

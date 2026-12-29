@@ -1,0 +1,97 @@
+# Alertmanager: takes the alerts Prometheus fires (prometheus.yaml) and pushes them to phones
+# through Pushover. Its configuration is alertmanager-config.yml, made into a ConfigMap by
+# kustomization.yaml, so an edit gets a new ConfigMap name and a new pod.
+#
+# The Pushover keys come from OpenBao (vault.yaml) and are mounted as files.
+#
+# No route on purpose: the web UI and API have no login, and anyone who reached them could silence
+# every alert. To see or silence alerts:
+#   kubectl -n observability port-forward deploy/alertmanager 9093    # then http://localhost:9093
+#
+# Its state (silences, and what has already been sent) is an emptyDir: a new pod forgets silences
+# and may send a firing alert again.
+#
+# One copy, so no gossip cluster (`--cluster.listen-address=`), and `Recreate` so that two copies
+# never notify side by side.
+#
+# observability enforces Pod Security `restricted` (platform/observability/access.yaml) and is under
+# the default-deny network baseline; the allows are in policy.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alertmanager
+  namespace: observability
+  labels:
+    app.kubernetes.io/name: alertmanager
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: alertmanager
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: alertmanager
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: alertmanager
+          image: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
+          args:
+            - --config.file=/etc/alertmanager/config/alertmanager-config.yml
+            - --storage.path=/alertmanager
+            - --cluster.listen-address=
+          ports:
+            - { name: http, containerPort: 9093 }
+          readinessProbe:
+            httpGet: { path: /-/ready, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /-/healthy, port: http }
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - {
+                name: config,
+                mountPath: /etc/alertmanager/config,
+                readOnly: true,
+              }
+            - {
+                name: pushover,
+                mountPath: /etc/alertmanager/pushover,
+                readOnly: true,
+              }
+            - { name: data, mountPath: /alertmanager }
+      volumes:
+        - name: config
+          configMap: { name: alertmanager-config }
+        - name: pushover
+          secret: { secretName: alertmanager-pushover }
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alertmanager
+  namespace: observability
+spec:
+  selector:
+    app.kubernetes.io/name: alertmanager
+  ports:
+    - { name: http, port: 9093, targetPort: http }

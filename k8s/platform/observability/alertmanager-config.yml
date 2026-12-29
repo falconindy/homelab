@@ -1,0 +1,29 @@
+# Alertmanager's configuration (alertmanager.yaml). Every alert goes to Pushover, by severity:
+#   critical   high priority (sounds during Pushover's quiet hours), repeated every 4 hours
+#   others     normal priority, repeated daily
+#   resolved   low priority (no sound)
+route:
+  receiver: pushover
+  group_by: [alertname, severity]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 24h
+  routes:
+    - matchers: ['severity="critical"']
+      receiver: pushover
+      repeat_interval: 4h
+
+receivers:
+  - name: pushover
+    pushover_configs:
+      - user_key_file: /etc/alertmanager/pushover/user_key
+        token_file: /etc/alertmanager/pushover/token
+        send_resolved: true
+        # Set explicitly: the default for a firing alert is 2 (emergency), which pages again every
+        # minute until it is acknowledged.
+        priority: '{{ if ne .Status "firing" }}-1{{ else if eq .CommonLabels.severity "critical" }}1{{ else }}0{{ end }}'
+        title: '{{ if eq .Status "firing" }}{{ .CommonLabels.severity | toUpper }}{{ else }}Resolved{{ end }}: {{ .CommonLabels.alertname }}'
+        message: |-
+          {{ range .Alerts }}{{ if eq .Status "resolved" }}(resolved) {{ end }}{{ .Annotations.summary }}
+          {{ end }}
+        url: https://prometheus.i.falconindy.com/alerts

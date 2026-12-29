@@ -1,5 +1,5 @@
-# Network policy for the monitoring stack's own pods (Prometheus, VictoriaLogs and both
-# kube-state-metrics). The namespace is under the default-deny baseline (platform/network-policy),
+# Network policy for the monitoring stack's own pods (Prometheus, Alertmanager, VictoriaLogs and
+# both kube-state-metrics). The namespace is under the default-deny baseline (platform/network-policy),
 # so everything not allowed here is denied. The node agents are in their own namespace
 # (platform/observability-agents).
 #
@@ -24,7 +24,7 @@
 #     (8080), the CNPG instances (9187, any namespace), CoreDNS (9153), cert-manager (9402), MetalLB's
 #     controller (9120), Traefik and the public edge (9100, and 8443 for the public-edge probe),
 #     the Vault Secrets Operator (8443), the Omada exporter (9202), VictoriaLogs (9428) and Vector
-#     (9598).
+#     (9598), and Alertmanager (9093, which it also sends alerts to).
 #   - The two hosts that are not k3s nodes: the bastion and the NAS (node-exporter, 9100).
 #   - DNS, for the OpenBao servers' name; the rule repeats the baseline's, so the policy is complete
 #     on its own (a policy that selects a pod takes effect even while a namespace is still exempt).
@@ -77,7 +77,13 @@ spec:
       toPorts:
         - ports:
             - { port: "9100", protocol: TCP }
-    # Same namespace: VictoriaLogs and both kube-state-metrics.
+    # Same namespace: Alertmanager, VictoriaLogs and both kube-state-metrics.
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: alertmanager
+      toPorts:
+        - ports:
+            - { port: "9093", protocol: TCP }
     - toEndpoints:
         - matchLabels:
             app.kubernetes.io/name: victorialogs
@@ -154,6 +160,37 @@ spec:
       toPorts:
         - ports:
             - { port: "9202", protocol: TCP }
+---
+# Alertmanager takes alerts from Prometheus (which also scrapes it), on 9093, and makes one
+# connection of its own, to Pushover. Its UI has no route (alertmanager.yaml).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: alertmanager
+  namespace: observability
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: alertmanager
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": observability
+            "k8s:app.kubernetes.io/name": prometheus
+      toPorts:
+        - ports:
+            - { port: "9093", protocol: TCP }
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": kube-system
+            "k8s:k8s-app": kube-dns
+      toPorts:
+        - ports: [{ port: "53", protocol: ANY }]
+          rules: { dns: [{ matchName: api.pushover.net }] }
+    - toFQDNs: [{ matchName: api.pushover.net }]
+      toPorts:
+        - ports: [{ port: "443", protocol: TCP }]
 ---
 # VictoriaLogs takes logs from Vector and is read by Grafana (its VictoriaLogs data source) and the
 # internal Traefik (victorialogs.i.falconindy.com), and scraped by Prometheus, all on 9428. It
