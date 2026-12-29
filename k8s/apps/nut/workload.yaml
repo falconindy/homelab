@@ -51,6 +51,10 @@ spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:
+        # The image's `nut` group. Its entrypoint writes /etc/nut mode 0660 and counts on the
+        # image's setgid root:nut directory to give `upsd` (user `nut`) read access; the volume
+        # mounted there hides that directory, so the volume has to carry the group itself.
+        fsGroup: 2039
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -92,10 +96,8 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
-              # The entrypoint's chgrp and chown (CHOWN), the daemons dropping to the `nut` user
-              # (SETUID, SETGID), and root writing into the `nut`-owned, mode 2750 run directory
-              # the entrypoint makes (DAC_OVERRIDE; without it the entrypoint stops at the pid
-              # file).
+              # The entrypoint's chgrp (CHOWN) and the daemons dropping to the `nut` user
+              # (SETUID, SETGID). DAC_OVERRIDE was for the 2.8.3 image's entrypoint.
               add: ["CHOWN", "SETUID", "SETGID", "DAC_OVERRIDE"]
           volumeMounts:
             # /etc/nut is generated at start (and holds the password): memory, not the node's disk.
