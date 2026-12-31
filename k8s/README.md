@@ -53,7 +53,7 @@ chart.
 
 `k8s/kubeconfig.yaml` logs in through pocket-id (passkey) with the `kubectl oidc-login`
 plugin (kubelogin, `kubectl krew install oidc-login`). It holds only public values.
-Access is by pocket-id **group**: members of `k8s-admins` are cluster-admin
+Access is by pocket-id **group**: members of `admin` are cluster-admin
 (`k8s/platform/rbac/oidc-admins.yaml`), so adding or removing an admin is done in pocket-id.
 
 ```bash

@@ -3,7 +3,7 @@
 #
 # It acts AS THE LOGGED-IN USER: you sign in through pocket-id (the same OIDC client
 # kubectl uses) and Headlamp forwards your token to the API server, so what you can
-# see and do is exactly what RBAC gives you (cluster-admin for the `k8s-admins`
+# see and do is exactly what RBAC gives you (cluster-admin for the `admin`
 # group, k8s/platform/rbac/oidc-admins.yaml). Its own service account is deliberately
 # powerless: the chart's default clusterRoleBinding to cluster-admin is turned off,
 # so the pod being compromised yields nothing beyond what it can read to render the
