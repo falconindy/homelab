@@ -4,8 +4,6 @@
 # The apex needs two things this file does not do: it is in the Certificate in
 # platform/traefik-internal/i-wildcard.yaml (a wildcard never matches the bare name),
 # and answered by the static DNS in roles/coredns and platform/coredns-custom. See RUNBOOK.md.
-#
-# It has no other name on purpose: d.service.home and d.i.falconindy.com are not served.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
