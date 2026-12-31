@@ -1,7 +1,7 @@
 # OS-agnostic trust layer: make a host trust the SSH client CAs (OpenBao's, see
 # defaults/main.yml). Kept separate from `base` (Debian packages, NFS client) so hosts that
 # aren't Debian can establish trust without pulling in apt/mount tasks.
-# Trust them so OIDC-signed certs (bin/vault-ssh) can log in.
+# Trust them so OIDC-signed certs (bin/bao-ssh-agent) can log in.
 # The /public_key endpoints are unauthenticated; fetched over their Let's Encrypt certificate.
 - name: SSH user CA trust
   block:

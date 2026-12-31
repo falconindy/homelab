@@ -31,7 +31,7 @@ Ansible connects as `root` (`remote_user` in `ansible.cfg`) using an OpenBao-sig
 SSH certificate, not a static key. Load one into your ssh-agent first:
 
 ```bash
-bin/vault-ssh-agent           # logs in to OpenBao via OIDC (passkey) if needed, signs a root cert, loads it into the agent
+bin/bao-ssh-agent           # logs in to OpenBao via OIDC (passkey) if needed, signs a root cert, loads it into the agent
 ```
 
 Then run as usual:
@@ -80,7 +80,7 @@ Three things keep the pins honest. `bin/k8s-lint` covers our own manifests. A He
 
 OpenBao runs no PKI: its own listener certificate is Let's Encrypt's (`roles/vault_acme`: the bastion obtains it and pushes it over SSH to `/etc/openbao/tls` on each server, owned by the `openbao` group), both Traefiks use cert-manager Let's Encrypt wildcards, Omada and the registry sit behind them, the NAS has its own CA, and k3s its own. Nothing renders certificates on the hosts and no host trusts a private root.
 
-OpenBao runs an **SSH client CA** on the `ssh-client-signer` mount. The `trust` role trusts its public key on every host (`/etc/ssh/trusted-user-ca-keys.pem` via a `sshd_config.d` drop-in), so `bin/vault-ssh-agent` (which logs in to OpenBao through OIDC first if need be) loads a short-lived, pocket-id-gated certificate — no static keys in `authorized_keys`. The role fetches the key from `openbao_addr` (port 8200; `trust_ssh_ca_urls` is a list, so a second CA can be trusted beside it during a migration).
+OpenBao runs an **SSH client CA** on the `ssh-client-signer` mount. The `trust` role trusts its public key on every host (`/etc/ssh/trusted-user-ca-keys.pem` via a `sshd_config.d` drop-in), so `bin/bao-ssh-agent` (which logs in to OpenBao through OIDC first if need be) loads a short-lived, pocket-id-gated certificate — no static keys in `authorized_keys`. The role fetches the key from `openbao_addr` (port 8200; `trust_ssh_ca_urls` is a list, so a second CA can be trusted beside it during a migration).
 
 ### Control-plane provisioning (OpenTofu)
 
@@ -105,7 +105,7 @@ Prometheus runs on k3s (`k8s/platform/observability/prometheus.yaml`): the scrap
 | Script                     | Purpose                                                                                                                                                                                                                                      |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bin/cfctl`                | Manage Cloudflare CNAME records tagged `#managed`; fetches API key + zone ID from OpenBao KV (`kv/cli/cfctl`)                                                                                                                                |
-| `bin/vault-ssh-agent`      | Mint an OpenBao-signed cert (`BAO_ADDR`, port 8200 by default) and load it into ssh-agent so `ssh`/`ansible-playbook` authenticate with it (drives Ansible keylessly)                                                                        |
+| `bin/bao-ssh-agent`        | Mint an OpenBao-signed cert (`BAO_ADDR`, port 8200 by default) and load it into ssh-agent so `ssh`/`ansible-playbook` authenticate with it (drives Ansible keylessly)                                                                        |
 | `bin/tofu-state`           | Run `tofu` (in `tofu/`) with its state backend reachable: opens an SSH tunnel to the bastion's Postgres socket, runs `tofu "$@"`, closes the tunnel (e.g. `bin/tofu-state plan`)                                                             |
 | `bin/teslamate-dashboards` | Push TeslaMate's Grafana dashboards, from a git reference of its repository (default: the `teslamate` image's release), to Grafana through its API; `--dry-run` first. Token from `GRAFANA_API_TOKEN` or OpenBao `kv/cli/grafana-dashboards` |
 | `bin/k3s-restart`          | Roll a restart of k3s across the servers one at a time (etcd leader last), waiting for each to be healthy and stopping at the first failure; `--dry-run` first                                                                               |

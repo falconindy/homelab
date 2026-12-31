@@ -19,7 +19,7 @@ Pods keep running through a restart (k3s's KillMode=process leaves the container
 not interrupted; the API, scheduling and Flux are unavailable on that server for the few seconds
 it is down, and the other two carry on.
 
-It runs commands as root over SSH, so load a certificate first (bin/vault-ssh-agent). It reads
+It runs commands as root over SSH, so load a certificate first (bin/bao-ssh-agent). It reads
 the servers from the `k3s_servers` group of inventory/hosts.yml.
 
 Usage: bin/k3s-restart [--dry-run] [--yes] [--settle SECONDS] [--timeout SECONDS] [host ...]
@@ -226,7 +226,7 @@ def main() -> int:
     for h in servers:
         if c.run(h, "true", timeout=20).returncode != 0:
             print(
-                f"k3s-restart: cannot ssh to root@{h}; load a certificate first: bin/vault-ssh-agent",
+                f"k3s-restart: cannot ssh to root@{h}; load a certificate first: bin/bao-ssh-agent",
                 file=sys.stderr,
             )
             return 1

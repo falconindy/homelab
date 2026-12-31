@@ -9,7 +9,7 @@
 # password: the server maps your SSH login to the `tofu` role.
 #
 # Needs a cert that permits port forwarding (the role's default now; certs from
-# before it was applied lack it, so reload one with bin/vault-ssh-agent).
+# before it was applied lack it, so reload one with bin/bao-ssh-agent).
 #
 # Usage: bin/tofu-state plan
 #        bin/tofu-state init -migrate-state
@@ -40,6 +40,6 @@ rc=0
 tofu "$@" || rc=$?
 if ((rc != 0)); then
   echo 'tofu-state: if the error was "connection reset by peer" the SSH cert may not permit' >&2
-  echo 'port forwarding or has expired: reload one with bin/vault-ssh-agent' >&2
+  echo 'port forwarding or has expired: reload one with bin/bao-ssh-agent' >&2
 fi
 exit "$rc"

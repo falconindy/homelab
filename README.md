@@ -138,7 +138,7 @@ anchors for SSH and TLS. Roles map one-to-one to `--tags`.
 
 ```bash
 bao login -method=oidc                            # passkey
-bin/vault-ssh-agent                               # load a signed SSH cert
+bin/bao-ssh-agent                               # load a signed SSH cert
 ansible-playbook site.yml -i inventory/hosts.yml  # converge the fleet
 ```
 
@@ -182,7 +182,7 @@ CLAUDE.md         detailed architecture notes
 
 | Script                   | Purpose                                                                                    |
 | ------------------------ | ------------------------------------------------------------------------------------------ |
-| `vault-ssh-agent`        | Mint a short-lived SSH cert off the OpenBao CA and load it into ssh-agent (drives Ansible) |
+| `bao-ssh-agent`          | Mint a short-lived SSH cert off the OpenBao CA and load it into ssh-agent (drives Ansible) |
 | `tofu-state`             | Run `tofu` with its state backend reachable over an SSH tunnel to the bastion              |
 | `k8s-lint`, `flux-units` | Check the manifest conventions; regenerate the Flux `Kustomization` per directory          |
 | `k8s-netpol-check`       | Prove the network-policy baseline denies what it should, on the live cluster               |

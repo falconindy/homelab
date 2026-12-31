@@ -1,11 +1,11 @@
 #!/bin/bash
 #
-# vault-ssh-agent — mint an SSH certificate signed by OpenBao's SSH CA and load it into your
+# bao-ssh-agent — mint an SSH certificate signed by OpenBao's SSH CA and load it into your
 # ssh-agent, so plain `ssh` and `ansible-playbook` in this shell authenticate
 # with it for the cert's lifetime. The CA is backed by your pocket-id OIDC login.
 #
 # This is how you drive Ansible without static keys:
-#   bin/vault-ssh-agent                                  # logs in if needed, loads a root cert
+#   bin/bao-ssh-agent                                  # logs in if needed, loads a root cert
 #   ansible-playbook site.yml -i inventory/hosts.yml     # connects as root
 #
 # The ephemeral keypair is generated in a temp dir and shredded on exit; ssh-add
@@ -20,7 +20,7 @@
 #     Vault's CLI uses too, so logging in here replaces a Vault token held there.
 #   - target hosts trust the user CA (the trust role trusts OpenBao's)
 #
-# Usage: bin/vault-ssh-agent [principal]   (default: root)
+# Usage: bin/bao-ssh-agent [principal]   (default: root)
 # Env:   BAO_ADDR (default: OpenBao on port 8200), VAULT_SSH_MOUNT, VAULT_SSH_ROLE, SSH_CERT_TTL
 #        VAULT_ADDR is ignored: a stale one in the shell must not send this to the wrong server.
 
@@ -34,7 +34,7 @@ principal=${1:-root}
 ttl=${SSH_CERT_TTL:-30m}
 
 if [[ -z ${SSH_AUTH_SOCK:-} ]]; then
-  echo 'vault-ssh-agent: no ssh-agent ($SSH_AUTH_SOCK unset); start one with: eval "$(ssh-agent)"' >&2
+  echo 'bao-ssh-agent: no ssh-agent ($SSH_AUTH_SOCK unset); start one with: eval "$(ssh-agent)"' >&2
   exit 1
 fi
 
@@ -42,7 +42,7 @@ fi
 # one is missing or expired, run the OIDC (pocket-id) login for you. stdout is
 # suppressed so login doesn't print the token; interactive prompts go to stderr.
 if ! bao token lookup >/dev/null 2>&1; then
-  echo "vault-ssh-agent: no valid token for $BAO_ADDR, logging in via OIDC..." >&2
+  echo "bao-ssh-agent: no valid token for $BAO_ADDR, logging in via OIDC..." >&2
   bao login -method=oidc >/dev/null
 fi
 
@@ -52,7 +52,7 @@ chmod 700 "$dir"
 
 # Fresh ed25519 keypair, no passphrase. It exists only long enough to be signed
 # and handed to the agent.
-ssh-keygen -t ed25519 -N "" -C "vault-ssh-agent ephemeral" -f "$dir/id" -q
+ssh-keygen -t ed25519 -N "" -C "bao-ssh-agent ephemeral" -f "$dir/id" -q
 
 # Sign the public half scoped to the login principal. ttl must be <= the role's
 # max_ttl (2h); SSH_CERT_TTL lets a long playbook run ask for more.
@@ -67,7 +67,7 @@ bao write -field=signed_key "$mount/sign/$role" \
 # stale cert (say, one without port forwarding) would keep winning over this one.
 # Only ones this script made are touched, recognised by their comment.
 while IFS= read -r line; do
-  [[ $line == *' vault-ssh-agent ephemeral' ]] || continue
+  [[ $line == *' bao-ssh-agent ephemeral' ]] || continue
   ssh-add -d <(printf '%s\n' "$line") >/dev/null 2>&1 || true
 done < <(ssh-add -L 2>/dev/null)
 
