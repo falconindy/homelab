@@ -66,10 +66,10 @@ data:
         default:
           sniStrict: true
           minVersion: VersionTLS12
-          curvePreferences:
-            - CurveP521
-            - CurveP384
+          # curvePreferences is intentionally omitted so Go/Traefik uses its modern default list
+          # (including X25519MLKEM768 post-quantum hybrid key exchange and X25519).
           cipherSuites:
+            - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
             - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
             - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
             - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256

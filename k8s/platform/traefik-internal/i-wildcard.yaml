@@ -27,5 +27,7 @@ spec:
     # served there. Both names are validated by the same _acme-challenge.i TXT records.
     - "i.falconindy.com"
   privateKey:
+    algorithm: ECDSA
+    size: 256
     # A new key on every renewal, not a reused one.
     rotationPolicy: Always

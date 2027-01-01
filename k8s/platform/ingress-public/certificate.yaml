@@ -28,5 +28,7 @@ spec:
     - falconindy.com
     - "*.falconindy.com"
   privateKey:
+    algorithm: ECDSA
+    size: 256
     # A new key on every renewal, not a reused one.
     rotationPolicy: Always
