@@ -188,7 +188,6 @@ CLAUDE.md         detailed architecture notes
 | `k8s-netpol-check`       | Prove the network-policy baseline denies what it should, on the live cluster               |
 | `nas-snapshot`           | Take, list and prune the Btrfs snapshots of `clusterdata` on the NAS                       |
 | `k3s-restore-rehearsal`  | Restore an etcd snapshot into a throwaway cluster to prove it works                        |
-| `cfctl`                  | Manage `#managed` Cloudflare CNAMEs from OpenBao-stored credentials                        |
 | `teslamate-dashboards`   | Push TeslaMate's Grafana dashboards, from a git reference of its repository                |
 | `registryctl`            | Manage the private container registry                                                      |
 

@@ -6,6 +6,10 @@ terraform {
       source  = "hashicorp/vault"
       version = ">= 5.14" # write-only OIDC attributes, ephemeral kv_secret_v2
     }
+    cloudflare = {
+      source  = "cloudflare/cloudflare"
+      version = "~> 5.0"
+    }
   }
 
   # Where the state lives is up to you. Local state is fine for a POC, BUT the

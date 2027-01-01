@@ -9,3 +9,14 @@
 provider "vault" {
   address = local.vault_address
 }
+
+# The Cloudflare API token is read from OpenBao (kv/tofu/cloudflare: api_token) on every run. Ephemeral, so
+# neither the plan nor the state holds it.
+ephemeral "vault_kv_secret_v2" "cloudflare" {
+  mount = "kv"
+  name  = "tofu/cloudflare"
+}
+
+provider "cloudflare" {
+  api_token = ephemeral.vault_kv_secret_v2.cloudflare.data["api_token"]
+}

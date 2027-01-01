@@ -10,4 +10,7 @@ locals {
   # the OIDC role lists it as its UI callback.
   vault_address      = "https://vault.i.falconindy.com:8200"
   oidc_discovery_url = "https://id.falconindy.com"
+
+  # falconindy.com. An identifier, not a secret.
+  cloudflare_zone_id = "87dafe9a2a633030fd14df3ce62b28ef"
 }

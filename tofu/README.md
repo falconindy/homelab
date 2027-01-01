@@ -161,6 +161,17 @@ What each module manages. Resources marked _bootstrap_ only exist when
 - `vault_jwt_auth_backend` — the `oidc` method (`type = "oidc"`, discovery + client creds + `default_role`)
 - `vault_jwt_auth_backend_role` — the `admin` role (`role_type = "oidc"`)
 
+### modules/cloudflare/dns
+
+Not OpenBao: the public CNAMEs in the `falconindy.com` zone, one per name in `cloudflare.tf`.
+
+- `cloudflare_dns_record.public` — unproxied CNAMEs to `scoot.falconindy.com` (`for_each`). That
+  target itself is kept current by `cloudflare-ddns`, not by tofu. The API token is read from
+  `kv/tofu/cloudflare` (key `api_token`).
+
+A record made by hand is invisible to tofu until it is imported:
+`bin/tofu-state import 'module.cloudflare_dns.cloudflare_dns_record.public["<name>"]' <zone id>/<record id>`
+
 ### policies.tf (root)
 
 Cross-cutting / human-facing policies only; a policy attached by a single module
