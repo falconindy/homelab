@@ -94,8 +94,8 @@
         pvs: "{{ base_local_volume_group.device }}"
         state: present
 
-# SMART data for the drives that carry etcd, the database volumes and the root filesystem
-#. Declared per host group in inventory
+# SMART data for the drives that carry etcd, the database volumes and the root filesystem.
+# Declared per host group in inventory
 # (`base_smart_devices`, e.g. ["/dev/sda"]), so hosts without such a drive, the bastion, skip
 # all of it. A timer runs /usr/local/bin/smart-textfile, which writes smart.prom into
 # node-exporter's textfile directory (created above); the alerts are in k8s/platform/observability/prometheus.yaml.

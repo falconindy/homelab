@@ -75,12 +75,14 @@
     enabled: true
 
 - name: Create the tofu role
+  become: true
   become_user: postgres
   community.postgresql.postgresql_user:
     name: tofu
     role_attr_flags: LOGIN,NOSUPERUSER,NOCREATEDB,NOCREATEROLE
 
 - name: Create the state database
+  become: true
   become_user: postgres
   community.postgresql.postgresql_db:
     name: tofu_state
