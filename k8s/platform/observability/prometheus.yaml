@@ -22,9 +22,8 @@
 #   - `omada` is found as a pod.
 #
 # Reached as `https://prometheus.i.falconindy.com` (the route below); in-cluster as
-# `prometheus.observability.svc:9090`. The route carries a local copy of the
-# CORS middleware because the homelab dashboard fetches cross-origin, and Traefik here does not
-# allow cross-namespace references.
+# `prometheus.observability.svc:9090`. The homelab dashboard fetches cross-origin;
+# Prometheus's own `--web.cors.origin` admits it, so the route needs no CORS middleware.
 #
 # observability enforces Pod Security `restricted` (platform/observability/access.yaml) and is under
 # the default-deny network baseline; what Prometheus may reach and be reached by is in policy.yaml,
@@ -1374,22 +1373,6 @@ spec:
   ports:
     - { name: http, port: 9090, targetPort: http }
 ---
-# CORS for the homelab dashboard (https://i.falconindy.com), which fetches /api/v1/alerts and
-# /api/v1/query cross-origin without credentials.
-apiVersion: traefik.io/v1alpha1
-kind: Middleware
-metadata:
-  name: cors-dashboard
-  namespace: observability
-spec:
-  headers:
-    accessControlAllowOriginList:
-      - https://i.falconindy.com
-    accessControlAllowMethods:
-      - GET
-    accessControlMaxAge: 600
-    addVaryHeader: true
----
 # The route: prometheus.i.falconindy.com on the internal Traefik (the .service.home name no longer
 # resolves on the LAN, but the route still matches it). Reads only: the lifecycle and admin APIs
 # are off.
@@ -1406,8 +1389,6 @@ spec:
   routes:
     - match: Host(`prometheus.i.falconindy.com`)
       kind: Rule
-      middlewares:
-        - name: cors-dashboard
       services:
         - name: prometheus
           port: 9090
