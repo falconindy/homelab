@@ -12,9 +12,10 @@
 # the Service has been translated to the pod. The Service's port 80 for jackett and
 # jellyfin exists only so the addresses stored in Sonarr and Radarr keep working.
 #
-# qBittorrent's peer port (TCP 52520) is open to ONE peer: the public edge's pod, whose TCP router
-# carries the internet's inbound BitTorrent connections to it. Nothing else may reach it, and
-# nothing from the internet reaches it unless the router forwards the port to the edge.
+# qBittorrent's peer port (TCP 52520) is open to `world` (the internet through the router's
+# forward to MetalLB 10.0.100.202) and nothing inside the cluster; the WebUI (8080) remains
+# internal-only. Nothing from the internet reaches it unless the router forwards TCP 52520 to
+# 10.0.100.202.
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -72,12 +73,10 @@ spec:
       toPorts:
         - ports:
             - { port: "8080", protocol: TCP }
-    # The peer port, from the public edge's pod only (platform/ingress-public). The
-    # edge's TCP router connects here, so every inbound BitTorrent peer arrives from that one pod.
-    - fromEndpoints:
-        - matchLabels:
-            "k8s:io.kubernetes.pod.namespace": ingress-public
-            "k8s:app": ingress-public
+    # The peer port, directly from outside the cluster (`world` via MetalLB 10.0.100.202,
+    # externalTrafficPolicy: Local) so qBittorrent sees real peer IPs and stays isolated from the
+    # HTTPS public edge pod.
+    - fromEntities: [world]
       toPorts:
         - ports:
             - { port: "52520", protocol: TCP }

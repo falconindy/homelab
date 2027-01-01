@@ -165,7 +165,7 @@ spec:
       image: $nginx_img
       command: ["sh", "-c"]
       args:
-        - printf 'server { listen 8443; } server { listen 8444; } server { listen 9100; } server { listen 52520; }' > /etc/nginx/conf.d/default.conf && exec nginx -g 'daemon off;'
+        - printf 'server { listen 8443; } server { listen 8444; } server { listen 9100; }' > /etc/nginx/conf.d/default.conf && exec nginx -g 'daemon off;'
       resources: { requests: { cpu: 5m, memory: 16Mi }, limits: { memory: 64Mi } }
     - name: curl
       image: $curl_img
@@ -405,13 +405,11 @@ if [ "$do_edge" -eq 1 ]; then
   expect blocked "egress to the Kubernetes API" "$geo" geo https://10.43.0.1/
   expect blocked "egress to the internet" "$geo" geo https://1.1.1.1/
 
-  echo "  qbittorrent's peer port (the edge's TCP router, k8s/apps/media/policy.yaml on a pod labelled app=qbittorrent):"
-  expect reached "the edge reaches the qbittorrent pod's peer port (:52520)" "$edge" edge "http://$qbittorrent_ip:52520/"
+  echo "  qbittorrent's peer port (direct LoadBalancer from world, k8s/apps/media/policy.yaml on a pod labelled app=qbittorrent):"
+  expect blocked "the edge cannot reach the qbittorrent pod's peer port (:52520)" "$edge" edge "http://$qbittorrent_ip:52520/"
   expect blocked "the edge cannot reach the qbittorrent pod's web UI (:8080)" "$edge" edge "http://$qbittorrent_ip:8080/"
   expect blocked "a pod in an exempt namespace cannot reach the peer port" "$out" stranger "http://$qbittorrent_ip:52520/"
   expect blocked "a pod in another namespace cannot reach the peer port" "$in" client "http://$qbittorrent_ip:52520/"
-  expect blocked "a pod in an exempt namespace cannot reach the edge's :52520" "$out" stranger "http://$edge_ip:52520/"
-  expect blocked "a pod in another namespace cannot reach the edge's :52520" "$in" client "http://$edge_ip:52520/"
 
   echo "  immich (the edge's route for immich.falconindy.com, k8s/apps/immich/policy.yaml on a pod labelled app=immich):"
   expect reached "the edge reaches the immich pod's web port (:2283)" "$edge" edge "http://$immich_ip:2283/"

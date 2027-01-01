@@ -15,11 +15,12 @@
 # start prints a temporary one for `admin` to the log. Sonarr and Radarr use an API key generated
 # there instead, so they don't hold the login password.
 #
-# Its peer port, TCP 52520, is served by the public edge: the edge's TCP router connects to this
-# Service's 52520, and the policy (policy.yaml) lets only the edge's pod reach it. So every inbound
-# peer has the edge pod's address, and the seed allows more than one connection per address
-# (libtorrent's default is one). Nothing from the internet arrives unless the router forwards TCP
-# 52520 to the edge's address. Downloads never depend on it; this is for inbound connectability.
+# Its peer port, TCP 52520, is exposed directly on its own MetalLB address (10.0.100.202,
+# externalTrafficPolicy: Local) via `Service/qbittorrent-peer`, separate from the public HTTPS
+# edge pod. Cilium hands the pod each peer's real remote address (so libtorrent's per-IP limits
+# and banlist work), and policy.yaml admits `world` on TCP 52520 only. Nothing from the internet
+# arrives unless the router forwards TCP 52520 to 10.0.100.202. Downloads never depend on it;
+# this is for inbound connectability.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -40,7 +41,7 @@ data:
     Session\TempPath=/media/downloads/incomplete
     Session\TempPathEnabled=true
     Session\Port=52520
-    Session\MultiConnectionsPerIp=true
+    Session\MultiConnectionsPerIp=false
     Session\ResumeDataStorageType=Legacy
     Session\DiskIOType=SimplePreadPwrite
     Session\QueueingSystemEnabled=true
@@ -91,6 +92,8 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+            - name: peer
+              containerPort: 52520
           securityContext:
             runAsNonRoot: true
             runAsUser: 911
@@ -154,6 +157,24 @@ spec:
     - name: http
       port: 8080
       targetPort: http
+---
+# Dedicated MetalLB address for inbound BitTorrent peers, split off the HTTPS public edge pod so
+# peer traffic cannot starve the edge or share its pod. Local traffic policy preserves real peer
+# IPs; MetalLB announces .202 only from the node running the qbittorrent pod.
+apiVersion: v1
+kind: Service
+metadata:
+  name: qbittorrent-peer
+  namespace: media
+  annotations:
+    metallb.io/loadBalancerIPs: 10.0.100.202
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  selector:
+    app: qbittorrent
+  ports:
     - name: peer
       port: 52520
-      targetPort: 52520
+      targetPort: peer
+      protocol: TCP

@@ -172,22 +172,6 @@ data:
             # The service answers with a status and a few bytes ("forbidden"); anything larger is not
             # its answer. Traefik reads the whole body, and warns when there is no limit.
             maxResponseBodySize: 4096
-    # qBittorrent's peer port, as raw TCP: HostSNI(`*`) matches any connection on the entrypoint,
-    # since a BitTorrent peer sends no TLS server name. The backend is qBittorrent's own pod through its
-    # Service (platform policy: the edge may reach that pod on this port and nothing else of it).
-    # Peers see this address and qBittorrent sees the edge pod's address. UDP (uTP) is not served: TCP
-    # only.
-    tcp:
-      routers:
-        bittorrent:
-          rule: HostSNI(`*`)
-          entryPoints: [bittorrent]
-          service: bittorrent
-      services:
-        bittorrent:
-          loadBalancer:
-            servers:
-              - address: qbittorrent.media.svc:52520
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -234,10 +218,6 @@ spec:
             - --entryPoints.websecure.http.middlewares=securedheaders@file
             - --entryPoints.websecure.http.aliasHeadersStrategy=reject
             - --entryPoints.websecure.transport.lifeCycle.requestAcceptGraceTimeout=5s
-            # The BitTorrent peer port: plain TCP, no TLS and no HTTP middleware, so neither
-            # the geo filter nor the rate limits apply to it. The one router for it is `tcp:` in
-            # the routes file below.
-            - --entryPoints.bittorrent.address=:52520/tcp
             # Pod-internal entrypoints: health for the kubelet, and Prometheus. The Service
             # does not publish them.
             - --entryPoints.traefik.address=:8080/tcp
@@ -261,7 +241,6 @@ spec:
             - --accesslog.fields.headers.defaultmode=drop
           ports:
             - { name: websecure, containerPort: 8443 }
-            - { name: bittorrent, containerPort: 52520 }
             - { name: ping, containerPort: 8080 }
             - { name: metrics, containerPort: 9100 }
           securityContext:
@@ -321,6 +300,3 @@ spec:
     app: ingress-public
   ports:
     - { name: websecure, port: 8443, targetPort: websecure, protocol: TCP }
-    # The BitTorrent peer port. Published here, but nothing reaches it unless the router forwards TCP
-    # 52520 to this address.
-    - { name: bittorrent, port: 52520, targetPort: bittorrent, protocol: TCP }
