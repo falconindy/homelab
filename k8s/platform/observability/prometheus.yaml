@@ -1372,23 +1372,20 @@ spec:
   ports:
     - { name: http, port: 9090, targetPort: http }
 ---
-# A copy of `cors-allow-all` in the traefik namespace (platform/traefik-internal/config.yaml): the
-# dashboard fetches /api/v1/alerts and /api/v1/query cross-origin, and allowCrossNamespace is off.
+# CORS for the homelab dashboard (https://i.falconindy.com), which fetches /api/v1/alerts and
+# /api/v1/query cross-origin without credentials.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
-  name: cors-allow-all
+  name: cors-dashboard
   namespace: observability
 spec:
   headers:
-    accessControlAllowOriginList: ["*"]
+    accessControlAllowOriginList:
+      - https://i.falconindy.com
     accessControlAllowMethods:
       - GET
-    accessControlAllowHeaders:
-      - Content-Type
-      - Authorization
-    accessControlAllowCredentials: true
-    accessControlMaxAge: 100
+    accessControlMaxAge: 600
     addVaryHeader: true
 ---
 # The route: prometheus.i.falconindy.com on the internal Traefik (the .service.home name no longer
@@ -1408,7 +1405,7 @@ spec:
     - match: Host(`prometheus.i.falconindy.com`)
       kind: Rule
       middlewares:
-        - name: cors-allow-all
+        - name: cors-dashboard
       services:
         - name: prometheus
           port: 9090
