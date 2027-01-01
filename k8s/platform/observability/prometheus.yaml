@@ -1275,6 +1275,9 @@ spec:
             - --storage.tsdb.path=/prometheus-data
             - --storage.tsdb.retention.time=365d
             - --enable-feature=promql-experimental-functions,use-uncached-io
+            # The one other origin that may read the API: the homelab dashboard. Prometheus answers
+            # CORS itself, and its default allows every origin.
+            - --web.cors.origin=https://i\.falconindy\.com
           ports:
             - { name: http, containerPort: 9090 }
           startupProbe:
