@@ -113,6 +113,10 @@ spec:
     ports:
       web:
         nodePort: 30080
+        transport:
+          respondingTimeouts:
+            readTimeout: 10s
+            idleTimeout: 10s
         http:
           middlewares:
             - traefik-internal-only@kubernetescrd
@@ -128,6 +132,10 @@ spec:
               permanent: true
       websecure:
         nodePort: 30443
+        transport:
+          respondingTimeouts:
+            readTimeout: 60s
+            idleTimeout: 60s
         http:
           aliasHeadersStrategy: reject
           middlewares:

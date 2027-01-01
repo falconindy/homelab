@@ -218,6 +218,10 @@ spec:
             - --entryPoints.websecure.http.middlewares=securedheaders@file
             - --entryPoints.websecure.http.aliasHeadersStrategy=reject
             - --entryPoints.websecure.transport.lifeCycle.requestAcceptGraceTimeout=5s
+            # Traefik v3.8 has no separate readHeaderTimeout: readTimeout covers headers + body,
+            # so keep 60s for Immich mobile uploads and tighten idleTimeout from the 180s default.
+            - --entryPoints.websecure.transport.respondingTimeouts.readTimeout=60s
+            - --entryPoints.websecure.transport.respondingTimeouts.idleTimeout=60s
             # Pod-internal entrypoints: health for the kubelet, and Prometheus. The Service
             # does not publish them.
             - --entryPoints.traefik.address=:8080/tcp
