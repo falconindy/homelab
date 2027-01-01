@@ -17,6 +17,8 @@ Pre-commit hooks run on every commit (see `.pre-commit-config.yaml`):
 - `prettier` — formats everything else (JS, HTML, JSON, YAML, Markdown)
 - `ansible-lint` — lints Ansible playbooks and roles
 
+GitHub Actions (`.github/workflows/ci.yml`) runs the same hooks on every pull request and push to `main`, plus `tofu validate` and the geofence tests.
+
 Run them manually:
 
 ```bash
