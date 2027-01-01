@@ -25,12 +25,12 @@ metadata:
 spec:
   headers:
     forceSTSHeader: true
-    sslRedirect: true
+    stsSeconds: 63072000
+    stsIncludeSubdomains: true
     stsPreload: true
     contentTypeNosniff: true
-    browserXssFilter: true
-    stsIncludeSubdomains: true
-    stsSeconds: 315360000
+    referrerPolicy: strict-origin-when-cross-origin
+    customFrameOptionsValue: SAMEORIGIN
 ---
 # Named `default` on purpose: Traefik picks TLS options per router, and routes
 # without an explicit `tls.options` get the option called `default` (in the CRD

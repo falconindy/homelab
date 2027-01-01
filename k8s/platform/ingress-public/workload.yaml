@@ -55,12 +55,12 @@ data:
         securedheaders:
           headers:
             forceSTSHeader: true
-            sslRedirect: true
+            stsSeconds: 63072000
+            stsIncludeSubdomains: true
             stsPreload: true
             contentTypeNosniff: true
-            browserXssFilter: true
-            stsIncludeSubdomains: true
-            stsSeconds: 315360000
+            referrerPolicy: strict-origin-when-cross-origin
+            customFrameOptionsValue: SAMEORIGIN
     tls:
       options:
         default:
