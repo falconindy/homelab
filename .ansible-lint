@@ -3,3 +3,5 @@
 # ansible-lint's yaml rules, e.g. indented sequences), so keep them out of its scope.
 exclude_paths:
   - k8s/
+  # Other checkouts of this repository, which would be linted as a second copy of it.
+  - .claude/
