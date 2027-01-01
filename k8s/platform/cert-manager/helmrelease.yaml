@@ -38,6 +38,9 @@ spec:
     # Reported, not reverted: controllers write into some of these objects (CA bundles).
     mode: warn
   values:
+    global:
+      priorityClassName: lab-critical
+
     # Install the CRDs with the chart and keep them (and every Certificate) if
     # the chart is ever removed.
     crds:

@@ -65,6 +65,7 @@ spec:
       labels:
         app: geofence
     spec:
+      priorityClassName: lab-critical
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:

@@ -50,6 +50,7 @@ spec:
     # One replica.
     controller:
       replicas: 1
+      priorityClassName: lab-critical
       manager:
         image:
           # renovate: datasource=docker depName=docker.io/hashicorp/vault-secrets-operator

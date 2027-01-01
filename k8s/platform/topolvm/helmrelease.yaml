@@ -78,7 +78,11 @@ spec:
       enabled: false
     controller:
       replicaCount: 1
+      priorityClassName: lab-critical
+    node:
+      priorityClassName: lab-critical
     lvmd:
+      priorityClassName: lab-critical
       deviceClasses:
         - name: local
           volume-group: vg_local

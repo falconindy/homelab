@@ -41,6 +41,7 @@ spec:
       labels:
         app: tailscale
     spec:
+      priorityClassName: lab-critical
       automountServiceAccountToken: false
       containers:
         - name: tailscale
