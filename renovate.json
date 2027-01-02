@@ -50,7 +50,7 @@
       "updateNotScheduled": false
     },
     {
-      "description": "Low-priority containers: merged without review, which Flux then deploys. internalChecksAsSuccess lets the release-age check stand in for CI, which this repo lacks",
+      "description": "Low-priority containers: merged without review once CI passes, which Flux then deploys. internalChecksAsSuccess counts the passing release-age check toward the branch status",
       "matchDatasources": ["docker"],
       "matchPackageNames": [
         "esphome/esphome",
@@ -77,14 +77,13 @@
       "automerge": false
     },
     {
-      "description": "Low-priority, but from registries with no release timestamps, where minimumReleaseAge would hold updates forever: merged as soon as seen",
+      "description": "Low-priority, but from registries with no release timestamps, where minimumReleaseAge would hold updates forever: merged as soon as CI passes",
       "matchDatasources": ["docker"],
       "matchPackageNames": [
         "ghcr.io/thelounge/thelounge",
         "registry.k8s.io/kubectl"
       ],
       "matchUpdateTypes": ["minor", "patch", "digest"],
-      "ignoreTests": true,
       "automerge": true,
       "automergeStrategy": "rebase"
     },
