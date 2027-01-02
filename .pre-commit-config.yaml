@@ -48,6 +48,8 @@ repos:
     rev: v26.6.0
     hooks:
       - id: ansible-lint
+        # Upstream pins python3.14; use whatever python3 is here, so that a newer one in CI works.
+        language_version: python3
         # Upstream ships this hook with `always_run: true`, so it fires on every
         # commit regardless of `files`. Turn that off and gate it on the Ansible
         # config paths so it only runs when Ansible content actually changes.
